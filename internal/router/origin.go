@@ -2,7 +2,10 @@ package router
 
 import (
 	"context"
+	"mime"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ledatu/csar-core/gatewayctx"
@@ -40,4 +43,33 @@ type accountOriginKey struct{}
 
 func withOriginBinding(req *http.Request, account bool) *http.Request {
 	return req.WithContext(context.WithValue(req.Context(), accountOriginKey{}, account))
+}
+
+// accountJSONResponse identifies the finite response negotiation already allowed
+// on account routes. It never rewrites the client's Accept header or enables
+// SSE-only/upgrade requests. RequestHash still bounds and authenticates the body.
+func accountJSONResponse(req *http.Request) bool {
+	if req.Context().Value(accountOriginKey{}) != true || req.Method != http.MethodPost || req.Header.Get("Upgrade") != "" {
+		return false
+	}
+	contentType, _, err := mime.ParseMediaType(req.Header.Get("Content-Type"))
+	if err != nil || contentType != "application/json" {
+		return false
+	}
+	for _, line := range req.Header.Values("Accept") {
+		for _, offer := range strings.Split(line, ",") {
+			mediaType, params, err := mime.ParseMediaType(strings.TrimSpace(offer))
+			if err != nil || mediaType != "application/json" {
+				continue
+			}
+			if q, present := params["q"]; present {
+				quality, err := strconv.ParseFloat(q, 64)
+				if err != nil || !(quality > 0 && quality <= 1) {
+					continue
+				}
+			}
+			return true
+		}
+	}
+	return false
 }

@@ -56,8 +56,10 @@ func TestAccountRootAndServiceHopHaveNoTenantOrProofLeak(t *testing.T) {
 			w.WriteHeader(500)
 			return
 		}
-		if strings.Contains(r.Header.Get("Accept"), "event-stream") {
-			t.Error("JSON negotiation retained SSE")
+		if got := r.Header.Get("Accept"); got != "application/json, text/event-stream" {
+			t.Errorf("MCP response negotiation changed in transit: %q", got)
+			w.WriteHeader(http.StatusBadRequest)
+			return
 		}
 		token := strings.TrimPrefix(r.Header.Get(origincontext.HeaderForwardedAuthorization), "Bearer ")
 		proof, err := origincontext.Verify(token, func(_, _ string) (crypto.PublicKey, error) { return keys.PublicKey, nil }, "issuer", map[bool]string{true: "svc:authn", false: "svc:campaigns"}[id.Subject == "svc:campaigns"])
@@ -72,8 +74,8 @@ func TestAccountRootAndServiceHopHaveNoTenantOrProofLeak(t *testing.T) {
 		_, _ = w.Write([]byte(`{}`))
 	}))
 	cfg := newTestConfig(map[string]config.PathConfig{
-		"/account": {"post": {OriginReceiver: "svc:campaigns", OriginBinding: "account", Backend: config.BackendConfig{TargetURL: backend.URL, TLS: tlsConfig}, AuthValidate: &config.AuthValidateConfig{Mode: "session", SessionEndpoint: identity.URL + "/session", CookieName: "session"}}},
-		"/private": {"post": {OriginReceiver: "svc:authn", OriginBinding: "account", Backend: config.BackendConfig{TargetURL: backend.URL, TLS: tlsConfig}, AuthValidate: &config.AuthValidateConfig{Mode: "jwt", JWKSURL: identity.URL + "/jwks", Issuer: "issuer", Audiences: []string{"security"}}}},
+		"/account": {"post": {OriginReceiver: "svc:campaigns", OriginBinding: "account", Backend: config.BackendConfig{TargetURL: backend.URL, TLS: tlsConfig, Timeout: config.Duration{Duration: time.Second}}, AuthValidate: &config.AuthValidateConfig{Mode: "session", SessionEndpoint: identity.URL + "/session", CookieName: "session"}}},
+		"/private": {"post": {OriginReceiver: "svc:authn", OriginBinding: "account", Backend: config.BackendConfig{TargetURL: backend.URL, TLS: tlsConfig, Timeout: config.Duration{Duration: time.Second}}, AuthValidate: &config.AuthValidateConfig{Mode: "jwt", JWKSURL: identity.URL + "/jwks", Issuer: "issuer", Audiences: []string{"security"}}}},
 	})
 	router, err := New(cfg, newTestLogger(), WithRootIssuer(rootIssuer))
 	if err != nil {
@@ -102,6 +104,9 @@ func TestAccountRootAndServiceHopHaveNoTenantOrProofLeak(t *testing.T) {
 		router.ServeHTTP(w, r)
 		if w.Code != want {
 			t.Fatal(path, w.Code, w.Body.String())
+		}
+		if want == http.StatusOK && w.Header().Get("X-CSAR-Upstream-Timeout-MS") != "1000" {
+			t.Fatal("finite MCP negotiation bypassed upstream timeout")
 		}
 		if w.Header().Get(origincontext.HeaderForwardedAuthorization) != "" || w.Header().Get(gatewayctx.HeaderOriginAccount) != "" {
 			t.Fatal("attribution proof/metadata leaked")
@@ -134,5 +139,46 @@ func TestAccountRootAndServiceHopHaveNoTenantOrProofLeak(t *testing.T) {
 	send("/private", access, child.Token+"x", false, 401)
 	if calls.Load() != 2 || rootIssuer.calls.Load() != 1 {
 		t.Fatal("denial/child caused mint or backend access", calls.Load(), rootIssuer.calls.Load())
+	}
+}
+
+func TestAccountJSONNegotiationPreservesStreamingBoundaries(t *testing.T) {
+	for _, test := range []struct {
+		name, method, contentType, upgrade string
+		accept                             []string
+		account, streaming                 bool
+	}{
+		{"account MCP", "POST", "application/json", "", []string{"application/json, text/event-stream"}, true, false},
+		{"separate offers", "POST", "application/json; charset=utf-8", "", []string{"text/event-stream", "application/json"}, true, false},
+		{"ordinary SSE", "POST", "application/json", "", []string{"application/json, text/event-stream"}, false, true},
+		{"account SSE only", "POST", "application/json", "", []string{"text/event-stream"}, true, true},
+		{"account GET", "GET", "application/json", "", []string{"application/json, text/event-stream"}, true, true},
+		{"non JSON body", "POST", "text/plain", "", []string{"application/json, text/event-stream"}, true, true},
+		{"JSON refused", "POST", "application/json", "", []string{"application/json;q=0, text/event-stream"}, true, true},
+		{"invalid quality", "POST", "application/json", "", []string{"application/json;q=NaN, text/event-stream"}, true, true},
+		{"JSON accepted", "POST", "application/json", "", []string{"application/json;q=0.5, text/event-stream"}, true, false},
+		{"websocket", "POST", "application/json", "websocket", []string{"application/json, text/event-stream"}, true, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			req := httptest.NewRequest(test.method, "/account", strings.NewReader(`{}`))
+			req.Header.Set("Content-Type", test.contentType)
+			for _, accept := range test.accept {
+				req.Header.Add("Accept", accept)
+			}
+			if test.upgrade != "" {
+				req.Header.Set("Connection", "Upgrade")
+				req.Header.Set("Upgrade", test.upgrade)
+			}
+			req = withOriginBinding(req, test.account)
+			before := req.Header.Clone()
+			if got := isStreamingRequest(req); got != test.streaming {
+				t.Fatalf("streaming=%t, want %t", got, test.streaming)
+			}
+			for key, values := range before {
+				if strings.Join(req.Header.Values(key), "\n") != strings.Join(values, "\n") {
+					t.Fatal("classification mutated client header", key)
+				}
+			}
+		})
 	}
 }

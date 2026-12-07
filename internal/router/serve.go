@@ -180,11 +180,6 @@ func (r *Router) serveWithIPCheck(w http.ResponseWriter, req *http.Request, rt *
 // run on every proxied request.
 func (r *Router) serveAfterJWT(w http.ResponseWriter, req *http.Request, rt *route) {
 	req = withOriginBinding(req, rt.config.OriginBinding == "account")
-	// Account MCP is stateless JSON. A client offering both JSON and SSE permits
-	// JSON negotiation; actual streaming/upgrade requests remain unsupported.
-	if rt.config.OriginBinding == "account" && req.Method == http.MethodPost && req.Header.Get("Upgrade") == "" && strings.HasPrefix(req.Header.Get("Content-Type"), "application/json") && strings.Contains(req.Header.Get("Accept"), "application/json") {
-		req.Header.Set("Accept", "application/json")
-	}
 	if authn.RejectUnconsumedOrigin(req) != nil {
 		apierror.New(apierror.CodeAuthFailed, http.StatusUnauthorized, "unsupported origin context").Write(w)
 		return
@@ -695,6 +690,12 @@ func isStreamingRequest(r *http.Request) bool {
 	upgrade := strings.ToLower(r.Header.Get("Upgrade"))
 	if strings.Contains(conn, "upgrade") && upgrade == "websocket" {
 		return true
+	}
+	// An explicitly account-bound JSON POST may offer both response formats.
+	// MCP requires those offers to reach its transport unchanged, even when the
+	// endpoint returns finite JSON. Keep the bounded origin/audit/timeout path.
+	if accountJSONResponse(r) {
+		return false
 	}
 
 	// SSE: Accept: text/event-stream
