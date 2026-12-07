@@ -1,3 +1,29 @@
+## Response streaming and optional gzip — source only
+
+Retries default off: absent/empty/zero attempt budgets install no retry layer.
+Explicit total attempts above 1 opt in; legacy one-attempt config remains valid.
+Observation-only backpressure preserves the original request body. Coordinator
+snapshots encode omitted budgets as 1 to prevent older routers inferring 3.
+Retry-enabled routes stream non-retryable responses and final attempts; only intermediate retryable
+responses retain capture. Configured replay eligibility and timing are unchanged.
+`--response-gzip` is restart-required/default-off, applying Core's shared bounded
+JSON compressor outside the reloadable router (after redaction/cache selection).
+Generated gzip is selected by x-csar-response-compression, independent of URL,
+identity and cache status. Missing policy inherits the explicit startup flag,
+which defaults off; route passthrough/gzip overrides it. Upstream negotiation,
+gzip bytes and cache representations remain intact. Coordinator snapshots carry
+the shared csar-proto policy and preservation capability; upgrade readers before
+publishing policies. The client-facing wire protocol remains v1.
+Health/readiness and unsupported representations
+are not newly encoded. Response cache keys now isolate all Accept-Encoding lines;
+GET/HEAD encoding version and post-v2 create a cold cache during mixed-version
+rollout. Cache-fill/coalescing/DLP buffering remains. Matching Core source is
+pinned for standalone builds; no deployment or production feature was enabled.
+Native STS transport coverage checks automatic gzip decoding and unchanged v1
+429/503 behavior. Known oversized requests retain their raw-response bypass;
+unknown-length bodies stream instead of a replay-buffer preflight. Preserve all
+deployed credential-rejection route arguments when enabling the startup flag.
+
 ## Public OAuth helper compatibility — source only
 
 Helper authn validation uses Core's explicit public OAuth receiver loader after
@@ -286,7 +312,11 @@ and internal admin surfaces.
   exclusions. Identity/email must come from validated gateway/forwarded claims,
   never caller-supplied early-denial headers. The private proxy response observer
   distinguishes transport failures from empty upstream HTTP responses without
-  trusting upstream headers. Streaming/flush/hijack bodies are omitted.
+  trusting upstream headers. Finite JSON error capture survives flushes; actual
+  SSE/upgrades, failed writes/reads and canceled requests remain incomplete or
+  omitted. Core inspects gzip from the bounded copy after handler completion,
+  with independent 64 KiB encoded/decoded limits and checksum validation.
+  Forwarded bytes and the v1 envelope are unchanged.
 - JWKS handling is split between router-local logic and `csar-core/jwtx`.
 - `gatewayctx` trust depends on the surrounding transport and network policy.
 - KMS/profile enforcement lives in both config validation and the runtime

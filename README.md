@@ -1204,14 +1204,19 @@ without buffering the whole response or changing the response body.
 `metadata.http_response` is a version-1 diagnostic envelope defined in
 `csar-core/audit`: status, origin/stage, elapsed milliseconds, observed byte count,
 capture state/reason and optional code, message and sanitized body. At most
-64 KiB is inspected. Only complete, uncompressed JSON error envelopes are kept,
-and only allowlisted diagnostic fields survive. Built-in sensitive-field and
-reflected-credential redaction always applies, even without a request redaction
+64 KiB of the delivered representation is copied for inspection. Complete plain
+or gzip JSON error envelopes are eligible; gzip inspection has an independent
+64 KiB decoded limit and validates every member and checksum. Only allowlisted
+diagnostic fields survive. Built-in sensitive-field and reflected-credential
+redaction always applies, even without a request redaction
 policy; route redaction rules add protection. The stored body is limited to
 4096 UTF-8 bytes, and the entire event metadata stays within the existing 16 KiB
-budget. Invalid/oversized JSON, unsupported encodings/content types and streaming
-or hijacked responses get an omission reason instead of a raw prefix. A truncated
-sanitized body is a string, not a malformed JSON object.
+budget. Flushes preserve the bounded diagnostic copy and do not delay forwarding;
+inspection runs after normal handler completion. SSE and hijacked responses,
+incomplete/invalid/oversized JSON, unsupported encodings/content types and corrupt
+gzip get an omission reason instead of a raw prefix. `observed_bytes` counts the
+representation received by the audit writer (encoded for gzip pass-through).
+A truncated sanitized body is a string, not a malformed JSON object.
 
 The captured body is the final client response after response shaping, rather
 than the original upstream payload. Origin is `router` for local refusals and
@@ -1339,5 +1344,107 @@ attempts, so restore it or suspend affected routes before resuming. CSAR publish
 Retry-After/X-CSAR timing; workers own refresh schedules, not provider counters.
 A zero cap explicitly denies admission until an allowance is verified. Quota routes
 reject ordinary/transparent inline retries; each admitted request has one attempt.
-Config and runtime share policy validation. Backend causes remain in server logs,
+Quota routes may park for `max_wait` up to five seconds on the common GCRA
+bucket; the default remains fail-fast. Eligibility is checked before parking and
+all rolling caps are rechecked and charged only after pacing admits the request.
+Cancellation or a quota exhausted during the wait prevents dispatch. This reuses
+optimistic parking, not a FIFO reservation. Longer holds return timing to workers.
+Upgrade routers, coordinator and helper before publishing a nonzero wait on quota
+routes; older binaries reject that configuration. Restore zero waits before a
+binary rollback. Config and runtime share policy validation. Backend causes remain in server logs,
 while client errors stay generic.
+
+
+## Response streaming and optional gzip
+
+Retries are disabled by default. Omit `x-csar-retry`; an empty block or a
+resolved attempt budget of zero also enables no retries and installs no retry
+middleware. A named policy's explicit budget is inherited only when referenced.
+The original request/response streams without retry buffering. The legacy
+max_attempts: 1 spelling remains supported but is unnecessary. A route or named
+policy must explicitly set max_attempts above 1 to enable ordinary retries;
+methods must also be eligible. Non-retryable responses and final attempts stream
+immediately; only intermediate retryable responses are captured. Configured retry
+methods/statuses and delays retain their meaning. Adaptive
+backpressure observes 429 headers without reading/copying the request body unless
+transparent 429 replay was explicitly enabled. Known requests above its body cap
+retain their existing raw-response bypass. Unknown-length bodies stream without
+pre-reading; a later body read failure is handled by the proxy rather than by
+a replay-buffer preflight. New coordinators serialize an
+omitted attempt budget as one so older routers do not infer three total attempts.
+A response already committed to the caller is never replayed because of a later
+body or connection failure. Redaction and cache fills can still buffer bodies.
+
+Response compression is pass-through by default, independent of URLs, service
+identity and cache status. A client advertising gzip only declares decoding
+support; it does not enable CSAR-generated compression. To opt in on a route:
+
+```yaml
+paths:
+  /any/path:
+    get:
+      x-csar-backend:
+        target_url: https://upstream.example/data
+      x-csar-response-compression:
+        mode: gzip
+        min_bytes: 1024
+```
+
+`mode: passthrough` explicitly preserves upstream encoding. An omitted block
+inherits the startup default: the legacy restart-required `--response-gzip` flag
+is an explicit global opt-in and defaults to false. An explicit route mode wins
+in either direction, including passthrough when the legacy flag is true. Invalid
+or missing modes fail validation. `min_bytes` is gzip-only; zero/omitted uses
+1KiB, otherwise it must be 1..65536. No URL prefix, host or actor classification
+participates in the decision. To use per-route opt-in in an installation that
+previously enabled the blanket flag, remove that flag during its normal approved
+rollout; existing command overrides do not disappear from publishing YAML.
+Removing the blanket flag changes only the inherited default; explicit gzip
+route policies remain enabled until changed or removed.
+
+Core's `httpx/compress` supplies the shared streaming middleware. Enabled routes
+negotiate eligible HTTP 200 JSON responses with the client. The decision buffers
+only the bounded prefix, and explicit flush prioritizes streaming even for small
+bodies. Already-encoded upstream responses, including multiple Content-Encoding
+header lines, pass through without recompression. HEAD, ranges, partial/non-JSON
+responses, upgrades, cookies, no-store and no-transform do not get generated gzip.
+No request decompression or new retries are introduced.
+
+Compression wraps the final matched-route response outside audit, redaction and
+cache handling. The cache retains the upstream representation, so switching an
+encoding policy does not contaminate or require rewriting entries. Encoder pools
+are reused across routes with the same configuration and across dispatched
+requests; no live mutable request policy is shared. Outer HTTP instrumentation
+can observe the encoded response bytes; consumed decoded JSON is a separate
+client-side measurement.
+
+Coordinator snapshots preserve the optional route policy using the canonical
+`csar-proto/csar/config/v1.ResponseCompression` message, additive RouteConfig tag
+39 and preservation capability `csar.response_compression_policy_version=1`.
+Upgrade coordinator and routers before publishing route policies: unsupported
+routers are refused those snapshots, and new routers retain the last good
+configuration if a legacy snapshot would drop an active policy. Explicit policy
+removal is versioned too. The client-facing protocol stays v1; no SDK migration,
+source activation or automatic production rollout is implied.
+
+Response-cache keys always include every Accept-Encoding header line, including
+absence, independently of authored vary_headers. GET/HEAD use an encoding version
+marker and POST keys are post-v2. Previous keys are not reused: deployment creates
+a cold cache, and mixed versions use separate keys until old entries expire.
+Fallback gzip occurs after cache storage, while upstream-encoded representations
+remain partitioned. Cache-fill buffering/coalescing and DLP's existing full-body
+processing are separate from this streaming change.
+
+CSAR pins the published Core compression source commit for standalone builds.
+Local development can also use an isolated Go workspace with the matching Core
+and CSAR worktrees. Compression adds CPU work; benchmark actual
+payloads/concurrency before enabling it in deployment settings.
+
+Normal Go STS HTTP clients negotiate gzip through their underlying transport and
+receive decoded JSON automatically; no manual Accept-Encoding injection or STS
+token endpoint change is needed. Explicitly setting Accept-Encoding leaves
+decoding to the caller. A native STS integration test checks decoded payloads,
+caller/token header separation, and unchanged v1 upstream-429 normalization and
+503 errors with fallback gzip enabled. Production commands may include extra
+credential-rejection route flags: preserve the full deployed argv when enabling
+gzip rather than replacing it with a shorter base Compose command.

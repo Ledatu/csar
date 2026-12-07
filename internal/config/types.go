@@ -325,6 +325,9 @@ type RouteConfig struct {
 	// Cache configures HTTP response caching for this route.
 	Cache *CacheConfig `yaml:"x-csar-cache,omitempty" json:"x-csar-cache,omitempty"`
 
+	// ResponseCompression is opt-in and independent of URL shape or cache status.
+	ResponseCompression *ResponseCompressionConfig `yaml:"x-csar-response-compression,omitempty" json:"x-csar-response-compression,omitempty"`
+
 	// CacheInvalidate configures cache invalidation after successful mutation responses.
 	CacheInvalidate *CacheInvalidationConfig `yaml:"x-csar-cache-invalidate,omitempty" json:"x-csar-cache-invalidate,omitempty"`
 
@@ -880,7 +883,7 @@ type RetryConfig struct {
 	Use string `yaml:"use,omitempty" json:"use,omitempty"`
 
 	// MaxAttempts is the maximum number of total attempts (including the original).
-	// Default: 3.
+	// Omitted/zero defaults to 1; only values greater than 1 enable retries.
 	MaxAttempts int `yaml:"max_attempts" json:"max_attempts"`
 
 	// Backoff is the base delay between retries (exponential backoff with jitter).

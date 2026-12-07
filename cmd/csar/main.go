@@ -50,6 +50,7 @@ func main() {
 
 func run() error {
 	// CLI flags
+	responseGzip := flag.Bool("response-gzip", false, "explicit gzip default for routes without a response-compression policy (restart required)")
 	healthAddr := flag.String("health-addr", ":9100", "plain HTTP health/readiness/metrics sidecar listen address (empty to disable)")
 	otlpEndpoint := flag.String("otlp-endpoint", "", "OTLP gRPC endpoint for tracing (empty to disable)")
 	otlpInsecure := flag.Bool("otlp-insecure", false, "use insecure connection for OTLP (default: TLS required)")
@@ -160,7 +161,7 @@ func run() error {
 	sharedTM := throttle.NewManager()
 
 	// --- Auth Injection (KMS + Token Fetcher) ---
-	routerOpts := []router.Option{router.WithCredentialRejectionRoutes(rejectionRoutes...)}
+	routerOpts := []router.Option{router.WithCredentialRejectionRoutes(rejectionRoutes...), router.WithResponseGzipDefault(*responseGzip)}
 	rootIssuer, closeRootIssuer, err := buildRootIssuer(cfg.OriginIssuer, logger)
 	if err != nil {
 		return err

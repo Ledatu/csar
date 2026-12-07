@@ -857,7 +857,7 @@
     },
     "RetryConfigObject": {
       "type": "object",
-      "description": "Automatic retry with exponential backoff for upstream requests.",
+      "description": "Opt-in upstream retries. Omitted or zero max_attempts disables ordinary replay.",
       "additionalProperties": false,
       "properties": {
         "use": {
@@ -866,8 +866,9 @@
         },
         "max_attempts": {
           "type": "integer",
-          "description": "Maximum total attempts (including the original).",
-          "minimum": 1
+          "description": "Maximum total attempts including the original. Omitted/zero means one attempt; greater than one explicitly enables retries.",
+          "minimum": 0,
+          "default": 1
         },
         "backoff": {
           "$ref": "#/$defs/Duration",
@@ -1863,6 +1864,19 @@
         }
       }
     },
+    "ResponseCompressionConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["passthrough", "gzip"] },
+        "min_bytes": { "type": "integer", "minimum": 0, "maximum": 65536 }
+      },
+      "allOf": [{
+        "if": { "properties": { "mode": { "const": "passthrough" } } },
+        "then": { "properties": { "min_bytes": { "const": 0 } } }
+      }]
+    },
     "RouteConfig": {
       "type": "object",
       "description": "Single route entry with x-csar-* extensions.",
@@ -1906,6 +1920,7 @@
         "x-csar-tenant": { "$ref": "#/$defs/TenantConfig" },
         "x-csar-cors": { "$ref": "#/$defs/CORSConfig" },
         "x-csar-cache": { "$ref": "#/$defs/CacheConfig" },
+        "x-csar-response-compression": { "$ref": "#/$defs/ResponseCompressionConfig" },
         "x-csar-cache-invalidate": { "$ref": "#/$defs/CacheInvalidationConfig" },
         "max_response_size": {
           "type": "integer",
