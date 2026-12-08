@@ -507,3 +507,38 @@ func TestAuditUpgradeRemainsUnbufferedAndRecords101(t *testing.T) {
 		t.Fatal("upgrade audit did not complete")
 	}
 }
+
+func TestSSEAcceptStillCapturesFiniteRouterError(t *testing.T) {
+	cfg := newTestConfig(map[string]config.PathConfig{"/mcp": {"post": config.RouteConfig{Backend: config.BackendConfig{TargetURL: "http://127.0.0.1:1"}}}})
+	r, err := New(cfg, newTestLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	recorder := &stubAuditRecorder{}
+	r.auditClient = recorder
+	rt, _ := r.matchRoute("POST", "/mcp")
+	rt.auditMode = config.AuditModeAll
+	rt.hasRouteACL = true
+	_, cidr, err := net.ParseCIDR("203.0.113.0/24")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt.allowCIDRs = []*net.IPNet{cidr}
+	req := httptest.NewRequest("POST", "/mcp", nil)
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	if w.Code != 403 || len(recorder.events) != 1 {
+		t.Fatalf("status=%d events=%d", w.Code, len(recorder.events))
+	}
+	var meta struct {
+		Response auditcore.HTTPResponse `json:"http_response"`
+	}
+	if err = json.Unmarshal(recorder.events[0].Metadata, &meta); err != nil {
+		t.Fatal(err)
+	}
+	if meta.Response.Code != "access_denied" || meta.Response.OmissionReason != "" {
+		t.Fatalf("%+v", meta.Response)
+	}
+}

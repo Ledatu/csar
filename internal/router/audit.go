@@ -190,7 +190,7 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 			}
 		}
 
-		rec := &auditResponseCapture{ResponseWriter: w, statusCode: http.StatusOK, capture: captureResponse && !isStreamingRequest(req)}
+		rec := &auditResponseCapture{ResponseWriter: w, statusCode: http.StatusOK, capture: captureResponse}
 		next.ServeHTTP(rec, req)
 		// ReverseProxy writes a successful upgrade directly to the hijacked
 		// connection, bypassing WriteHeader. The trusted proxy hook saw 101.

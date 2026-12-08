@@ -127,7 +127,7 @@ func TestAuditFiniteChunkedProxyResponse(t *testing.T) {
 	}
 }
 
-func TestAuditTrueStreamsRemainOmitted(t *testing.T) {
+func TestAuditActualResponseDeterminesStreaming(t *testing.T) {
 	for _, requestStream := range []bool{false, true} {
 		t.Run(map[bool]string{false: "response SSE", true: "request SSE"}[requestStream], func(t *testing.T) {
 			events := &stubAuditRecorder{}
@@ -148,9 +148,18 @@ func TestAuditTrueStreamsRemainOmitted(t *testing.T) {
 				req.Header.Set("Accept", "text/event-stream")
 			}
 			h.ServeHTTP(httptest.NewRecorder(), req)
-			if len(events.events) != 1 || !bytes.Contains(events.events[0].Metadata, []byte(`"omission_reason":"streaming"`)) || bytes.Contains(events.events[0].Metadata, []byte("do-not-capture")) {
-				t.Fatal("captured event stream or lost audit")
+			if len(events.events) != 1 {
+				t.Fatal("lost audit")
 			}
+			metadata := events.events[0].Metadata
+			if requestStream {
+				if !bytes.Contains(metadata, []byte(`"message":"do-not-capture"`)) || bytes.Contains(metadata, []byte(`"omission_reason":"streaming"`)) {
+					t.Fatal("finite JSON refused because of Accept")
+				}
+			} else if !bytes.Contains(metadata, []byte(`"omission_reason":"streaming"`)) || bytes.Contains(metadata, []byte("do-not-capture")) {
+				t.Fatal("captured event stream")
+			}
+
 		})
 	}
 }
