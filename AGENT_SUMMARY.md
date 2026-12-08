@@ -1,3 +1,10 @@
+## Finite MCP error audit — source repair
+
+An SSE Accept header no longer suppresses finite JSON error diagnostics. The
+actual response Content-Type and hijacking determine stream omission; Core still
+bounds/sanitizes errors, and successful response bodies remain uncaptured.
+No request capture, wire, retry, quota or deployment change.
+
 ## Response streaming and optional gzip — source only
 
 Retries default off: absent/empty/zero attempt budgets install no retry layer.
