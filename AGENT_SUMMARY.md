@@ -1,3 +1,11 @@
+## Exact public OAuth registration schema — source only
+
+Core is pinned to 3e228962 so csar-helper validates the optional bounded
+`credentials.public_oauth.pre_registered_clients` policy. This is a helper/schema
+compatibility update; it adds no routes, permissions or production activation.
+Publish registry-bearing Authn configuration only after the compatible receiver
+is deployed. Existing redirect refusal and SSRF protections remain enforced.
+
 ## Finite MCP error audit — source repair
 
 An SSE Accept header no longer suppresses finite JSON error diagnostics. The
