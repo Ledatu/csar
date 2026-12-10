@@ -1,3 +1,23 @@
+## Ordered account-scope admission — source only
+
+`account_scope_any_of` is an explicit ordered one-to-eight-scope alternative to
+`required_scope`, only for grant-exchange-v2/discovery-v2 account admission. Scope,
+profile, namespace, audience and issuer values come entirely from configuration;
+no application defaults or permission policy live in this mechanism. Requests
+advance at the same issuer only after a strict version2 explicit inactive result.
+Outages, malformed metadata and mismatched active results stop. Success forwards
+one exact chosen scope and original account attribution, never a scope union or
+resource authorization. Existing single required_scope paths remain unchanged.
+
+The shared version1 AccountScopeAnyOf protobuf message occupies append-only
+coordinator AuthValidateConfigProto tag25. Config merge/compile/store, transport,
+router rebuilding and token config retain presence and order. The new
+csar.account_scope_any_of_version=1 capability gates old routers; new routers
+retain the last good policy on an incompatible coordinator snapshot. Missing,
+empty or unsupported payloads cannot become an implicit required_scope. Publish
+receiver upgrades before activating alternative-bearing policy. No actual config,
+issuer endpoint, credential, hosted CI or production activation is changed.
+
 ## Safe hosted MCP call audit — source only
 
 For authenticated POST /seller-mcp/rpc over verified backend mTLS, the proxy

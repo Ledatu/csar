@@ -1873,8 +1873,10 @@ type AuthValidateConfigProto struct {
 	ResourcePathParam     string                     `protobuf:"bytes,22,opt,name=resource_path_param,json=resourcePathParam,proto3" json:"resource_path_param,omitempty"`
 	CredentialProfile     string                     `protobuf:"bytes,23,opt,name=credential_profile,json=credentialProfile,proto3" json:"credential_profile,omitempty"`
 	ResourceNamespace     string                     `protobuf:"bytes,24,opt,name=resource_namespace,json=resourceNamespace,proto3" json:"resource_namespace,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// Explicit account-only admission; requires preservation capability version1.
+	AccountScopeAnyOf *v1.AccountScopeAnyOf `protobuf:"bytes,25,opt,name=account_scope_any_of,json=accountScopeAnyOf,proto3" json:"account_scope_any_of,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *AuthValidateConfigProto) Reset() {
@@ -2073,6 +2075,13 @@ func (x *AuthValidateConfigProto) GetResourceNamespace() string {
 		return x.ResourceNamespace
 	}
 	return ""
+}
+
+func (x *AuthValidateConfigProto) GetAccountScopeAnyOf() *v1.AccountScopeAnyOf {
+	if x != nil {
+		return x.AccountScopeAnyOf
+	}
+	return nil
 }
 
 type RetryConfigProto struct {
@@ -4040,7 +4049,7 @@ var File_proto_csar_v1_coordinator_proto protoreflect.FileDescriptor
 
 const file_proto_csar_v1_coordinator_proto_rawDesc = "" +
 	"\n" +
-	"\x1fproto/csar/v1/coordinator.proto\x12\acsar.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1ccsar/throttle/v1/quota.proto\x1a)csar/config/v1/response_compression.proto\"\x84\x02\n" +
+	"\x1fproto/csar/v1/coordinator.proto\x12\acsar.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1ccsar/throttle/v1/quota.proto\x1a)csar/config/v1/response_compression.proto\x1a)csar/config/v1/account_scope_any_of.proto\"\x84\x02\n" +
 	"\x10SubscribeRequest\x12\x1b\n" +
 	"\trouter_id\x18\x01 \x01(\tR\brouterId\x12%\n" +
 	"\x0erouter_address\x18\x02 \x01(\tR\rrouterAddress\x12C\n" +
@@ -4266,7 +4275,8 @@ const file_proto_csar_v1_coordinator_proto_rawDesc = "" +
 	"\x13GlobalThrottleProto\x12\x10\n" +
 	"\x03rps\x18\x01 \x01(\x01R\x03rps\x12\x14\n" +
 	"\x05burst\x18\x02 \x01(\x05R\x05burst\x124\n" +
-	"\bmax_wait\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\amaxWait\"\xc1\t\n" +
+	"\bmax_wait\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\amaxWait\"\x95\n" +
+	"\n" +
 	"\x17AuthValidateConfigProto\x12\x10\n" +
 	"\x03use\x18\x01 \x01(\tR\x03use\x12\x19\n" +
 	"\bjwks_url\x18\x02 \x01(\tR\ajwksUrl\x12\x16\n" +
@@ -4295,7 +4305,8 @@ const file_proto_csar_v1_coordinator_proto_rawDesc = "" +
 	"\amethods\x18\x15 \x03(\v2 .csar.v1.AuthValidateConfigProtoR\amethods\x12.\n" +
 	"\x13resource_path_param\x18\x16 \x01(\tR\x11resourcePathParam\x12-\n" +
 	"\x12credential_profile\x18\x17 \x01(\tR\x11credentialProfile\x12-\n" +
-	"\x12resource_namespace\x18\x18 \x01(\tR\x11resourceNamespace\x1aA\n" +
+	"\x12resource_namespace\x18\x18 \x01(\tR\x11resourceNamespace\x12R\n" +
+	"\x14account_scope_any_of\x18\x19 \x01(\v2!.csar.config.v1.AccountScopeAnyOfR\x11accountScopeAnyOf\x1aA\n" +
 	"\x13RequiredClaimsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a@\n" +
@@ -4579,6 +4590,7 @@ var file_proto_csar_v1_coordinator_proto_goTypes = []any{
 	(*durationpb.Duration)(nil),          // 66: google.protobuf.Duration
 	(*v1.ResponseCompression)(nil),       // 67: csar.config.v1.ResponseCompression
 	(*v11.RequestQuota)(nil),             // 68: csar.throttle.v1.RequestQuota
+	(*v1.AccountScopeAnyOf)(nil),         // 69: csar.config.v1.AccountScopeAnyOf
 }
 var file_proto_csar_v1_coordinator_proto_depIdxs = []int32{
 	43,  // 0: csar.v1.SubscribeRequest.metadata:type_name -> csar.v1.SubscribeRequest.MetadataEntry
@@ -4650,55 +4662,56 @@ var file_proto_csar_v1_coordinator_proto_depIdxs = []int32{
 	61,  // 66: csar.v1.AuthValidateConfigProto.forward_claims:type_name -> csar.v1.AuthValidateConfigProto.ForwardClaimsEntry
 	11,  // 67: csar.v1.AuthValidateConfigProto.issue_tokens:type_name -> csar.v1.IssueTokenConfigProto
 	17,  // 68: csar.v1.AuthValidateConfigProto.methods:type_name -> csar.v1.AuthValidateConfigProto
-	66,  // 69: csar.v1.RetryConfigProto.backoff:type_name -> google.protobuf.Duration
-	66,  // 70: csar.v1.RetryConfigProto.max_backoff:type_name -> google.protobuf.Duration
-	66,  // 71: csar.v1.RetryConfigProto.max_internal_wait:type_name -> google.protobuf.Duration
-	62,  // 72: csar.v1.TenantConfigProto.backends:type_name -> csar.v1.TenantConfigProto.BackendsEntry
-	66,  // 73: csar.v1.CacheTTLRuleProto.ttl:type_name -> google.protobuf.Duration
-	66,  // 74: csar.v1.CacheResponseTTLRuleProto.ttl:type_name -> google.protobuf.Duration
-	27,  // 75: csar.v1.CacheBypassConfigProto.headers:type_name -> csar.v1.CacheBypassHeaderProto
-	66,  // 76: csar.v1.CacheCoalesceConfigProto.wait:type_name -> google.protobuf.Duration
-	66,  // 77: csar.v1.CacheConfigProto.ttl:type_name -> google.protobuf.Duration
-	66,  // 78: csar.v1.CacheConfigProto.operation_timeout:type_name -> google.protobuf.Duration
-	23,  // 79: csar.v1.CacheConfigProto.ttl_rules:type_name -> csar.v1.CacheTTLRuleProto
-	24,  // 80: csar.v1.CacheConfigProto.key_query:type_name -> csar.v1.CacheKeyQueryConfigProto
-	66,  // 81: csar.v1.CacheConfigProto.stale_if_error:type_name -> google.protobuf.Duration
-	66,  // 82: csar.v1.CacheConfigProto.stale_while_revalidate:type_name -> google.protobuf.Duration
-	25,  // 83: csar.v1.CacheConfigProto.response_ttl_rules:type_name -> csar.v1.CacheResponseTTLRuleProto
-	26,  // 84: csar.v1.CacheConfigProto.response_tags:type_name -> csar.v1.CacheResponseTagProto
-	28,  // 85: csar.v1.CacheConfigProto.bypass:type_name -> csar.v1.CacheBypassConfigProto
-	29,  // 86: csar.v1.CacheConfigProto.coalesce:type_name -> csar.v1.CacheCoalesceConfigProto
-	66,  // 87: csar.v1.CacheInvalidationConfigProto.operation_timeout:type_name -> google.protobuf.Duration
-	66,  // 88: csar.v1.CacheInvalidationConfigProto.debounce:type_name -> google.protobuf.Duration
-	66,  // 89: csar.v1.CircuitBreakerProfileProto.interval:type_name -> google.protobuf.Duration
-	66,  // 90: csar.v1.CircuitBreakerProfileProto.timeout:type_name -> google.protobuf.Duration
-	37,  // 91: csar.v1.AuthzRouteConfigProto.any_of:type_name -> csar.v1.AuthzRouteConfigProto
-	63,  // 92: csar.v1.QuotaAssignment.quotas:type_name -> csar.v1.QuotaAssignment.QuotasEntry
-	64,  // 93: csar.v1.HealthReport.queue_depths:type_name -> csar.v1.HealthReport.QueueDepthsEntry
-	65,  // 94: csar.v1.HealthReport.metadata:type_name -> csar.v1.HealthReport.MetadataEntry
-	34,  // 95: csar.v1.FullConfigSnapshot.CircuitBreakersEntry.value:type_name -> csar.v1.CircuitBreakerProfileProto
-	10,  // 96: csar.v1.FullConfigSnapshot.SecurityProfilesEntry.value:type_name -> csar.v1.SecurityConfigProto
-	15,  // 97: csar.v1.FullConfigSnapshot.ThrottlingPoliciesEntry.value:type_name -> csar.v1.ThrottlingPolicyProto
-	21,  // 98: csar.v1.FullConfigSnapshot.CorsPoliciesEntry.value:type_name -> csar.v1.CORSConfigProto
-	18,  // 99: csar.v1.FullConfigSnapshot.RetryPoliciesEntry.value:type_name -> csar.v1.RetryConfigProto
-	19,  // 100: csar.v1.FullConfigSnapshot.RedactPoliciesEntry.value:type_name -> csar.v1.RedactConfigProto
-	17,  // 101: csar.v1.FullConfigSnapshot.AuthValidatePoliciesEntry.value:type_name -> csar.v1.AuthValidateConfigProto
-	37,  // 102: csar.v1.FullConfigSnapshot.AuthzPoliciesEntry.value:type_name -> csar.v1.AuthzRouteConfigProto
-	8,   // 103: csar.v1.FullConfigSnapshot.BackendTlsPoliciesEntry.value:type_name -> csar.v1.BackendTLSConfigProto
-	9,   // 104: csar.v1.FullConfigSnapshot.BackendPoolsEntry.value:type_name -> csar.v1.BackendPoolConfigProto
-	30,  // 105: csar.v1.FullConfigSnapshot.CachePoliciesEntry.value:type_name -> csar.v1.CacheConfigProto
-	31,  // 106: csar.v1.FullConfigSnapshot.CacheInvalidationPoliciesEntry.value:type_name -> csar.v1.CacheInvalidationConfigProto
-	20,  // 107: csar.v1.FullConfigSnapshot.AuditCapturePoliciesEntry.value:type_name -> csar.v1.AuditCaptureConfigProto
-	39,  // 108: csar.v1.QuotaAssignment.QuotasEntry.value:type_name -> csar.v1.RouteQuota
-	0,   // 109: csar.v1.CoordinatorService.Subscribe:input_type -> csar.v1.SubscribeRequest
-	40,  // 110: csar.v1.CoordinatorService.ReportHealth:input_type -> csar.v1.HealthReport
-	1,   // 111: csar.v1.CoordinatorService.Subscribe:output_type -> csar.v1.ConfigUpdate
-	41,  // 112: csar.v1.CoordinatorService.ReportHealth:output_type -> csar.v1.HealthAck
-	111, // [111:113] is the sub-list for method output_type
-	109, // [109:111] is the sub-list for method input_type
-	109, // [109:109] is the sub-list for extension type_name
-	109, // [109:109] is the sub-list for extension extendee
-	0,   // [0:109] is the sub-list for field type_name
+	69,  // 69: csar.v1.AuthValidateConfigProto.account_scope_any_of:type_name -> csar.config.v1.AccountScopeAnyOf
+	66,  // 70: csar.v1.RetryConfigProto.backoff:type_name -> google.protobuf.Duration
+	66,  // 71: csar.v1.RetryConfigProto.max_backoff:type_name -> google.protobuf.Duration
+	66,  // 72: csar.v1.RetryConfigProto.max_internal_wait:type_name -> google.protobuf.Duration
+	62,  // 73: csar.v1.TenantConfigProto.backends:type_name -> csar.v1.TenantConfigProto.BackendsEntry
+	66,  // 74: csar.v1.CacheTTLRuleProto.ttl:type_name -> google.protobuf.Duration
+	66,  // 75: csar.v1.CacheResponseTTLRuleProto.ttl:type_name -> google.protobuf.Duration
+	27,  // 76: csar.v1.CacheBypassConfigProto.headers:type_name -> csar.v1.CacheBypassHeaderProto
+	66,  // 77: csar.v1.CacheCoalesceConfigProto.wait:type_name -> google.protobuf.Duration
+	66,  // 78: csar.v1.CacheConfigProto.ttl:type_name -> google.protobuf.Duration
+	66,  // 79: csar.v1.CacheConfigProto.operation_timeout:type_name -> google.protobuf.Duration
+	23,  // 80: csar.v1.CacheConfigProto.ttl_rules:type_name -> csar.v1.CacheTTLRuleProto
+	24,  // 81: csar.v1.CacheConfigProto.key_query:type_name -> csar.v1.CacheKeyQueryConfigProto
+	66,  // 82: csar.v1.CacheConfigProto.stale_if_error:type_name -> google.protobuf.Duration
+	66,  // 83: csar.v1.CacheConfigProto.stale_while_revalidate:type_name -> google.protobuf.Duration
+	25,  // 84: csar.v1.CacheConfigProto.response_ttl_rules:type_name -> csar.v1.CacheResponseTTLRuleProto
+	26,  // 85: csar.v1.CacheConfigProto.response_tags:type_name -> csar.v1.CacheResponseTagProto
+	28,  // 86: csar.v1.CacheConfigProto.bypass:type_name -> csar.v1.CacheBypassConfigProto
+	29,  // 87: csar.v1.CacheConfigProto.coalesce:type_name -> csar.v1.CacheCoalesceConfigProto
+	66,  // 88: csar.v1.CacheInvalidationConfigProto.operation_timeout:type_name -> google.protobuf.Duration
+	66,  // 89: csar.v1.CacheInvalidationConfigProto.debounce:type_name -> google.protobuf.Duration
+	66,  // 90: csar.v1.CircuitBreakerProfileProto.interval:type_name -> google.protobuf.Duration
+	66,  // 91: csar.v1.CircuitBreakerProfileProto.timeout:type_name -> google.protobuf.Duration
+	37,  // 92: csar.v1.AuthzRouteConfigProto.any_of:type_name -> csar.v1.AuthzRouteConfigProto
+	63,  // 93: csar.v1.QuotaAssignment.quotas:type_name -> csar.v1.QuotaAssignment.QuotasEntry
+	64,  // 94: csar.v1.HealthReport.queue_depths:type_name -> csar.v1.HealthReport.QueueDepthsEntry
+	65,  // 95: csar.v1.HealthReport.metadata:type_name -> csar.v1.HealthReport.MetadataEntry
+	34,  // 96: csar.v1.FullConfigSnapshot.CircuitBreakersEntry.value:type_name -> csar.v1.CircuitBreakerProfileProto
+	10,  // 97: csar.v1.FullConfigSnapshot.SecurityProfilesEntry.value:type_name -> csar.v1.SecurityConfigProto
+	15,  // 98: csar.v1.FullConfigSnapshot.ThrottlingPoliciesEntry.value:type_name -> csar.v1.ThrottlingPolicyProto
+	21,  // 99: csar.v1.FullConfigSnapshot.CorsPoliciesEntry.value:type_name -> csar.v1.CORSConfigProto
+	18,  // 100: csar.v1.FullConfigSnapshot.RetryPoliciesEntry.value:type_name -> csar.v1.RetryConfigProto
+	19,  // 101: csar.v1.FullConfigSnapshot.RedactPoliciesEntry.value:type_name -> csar.v1.RedactConfigProto
+	17,  // 102: csar.v1.FullConfigSnapshot.AuthValidatePoliciesEntry.value:type_name -> csar.v1.AuthValidateConfigProto
+	37,  // 103: csar.v1.FullConfigSnapshot.AuthzPoliciesEntry.value:type_name -> csar.v1.AuthzRouteConfigProto
+	8,   // 104: csar.v1.FullConfigSnapshot.BackendTlsPoliciesEntry.value:type_name -> csar.v1.BackendTLSConfigProto
+	9,   // 105: csar.v1.FullConfigSnapshot.BackendPoolsEntry.value:type_name -> csar.v1.BackendPoolConfigProto
+	30,  // 106: csar.v1.FullConfigSnapshot.CachePoliciesEntry.value:type_name -> csar.v1.CacheConfigProto
+	31,  // 107: csar.v1.FullConfigSnapshot.CacheInvalidationPoliciesEntry.value:type_name -> csar.v1.CacheInvalidationConfigProto
+	20,  // 108: csar.v1.FullConfigSnapshot.AuditCapturePoliciesEntry.value:type_name -> csar.v1.AuditCaptureConfigProto
+	39,  // 109: csar.v1.QuotaAssignment.QuotasEntry.value:type_name -> csar.v1.RouteQuota
+	0,   // 110: csar.v1.CoordinatorService.Subscribe:input_type -> csar.v1.SubscribeRequest
+	40,  // 111: csar.v1.CoordinatorService.ReportHealth:input_type -> csar.v1.HealthReport
+	1,   // 112: csar.v1.CoordinatorService.Subscribe:output_type -> csar.v1.ConfigUpdate
+	41,  // 113: csar.v1.CoordinatorService.ReportHealth:output_type -> csar.v1.HealthAck
+	112, // [112:114] is the sub-list for method output_type
+	110, // [110:112] is the sub-list for method input_type
+	110, // [110:110] is the sub-list for extension type_name
+	110, // [110:110] is the sub-list for extension extendee
+	0,   // [0:110] is the sub-list for field type_name
 }
 
 func init() { file_proto_csar_v1_coordinator_proto_init() }

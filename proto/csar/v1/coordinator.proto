@@ -7,6 +7,7 @@ option go_package = "github.com/ledatu/csar/proto/csar/v1;csarv1";
 import "google/protobuf/duration.proto";
 import "csar/throttle/v1/quota.proto";
 import "csar/config/v1/response_compression.proto";
+import "csar/config/v1/account_scope_any_of.proto";
 
 // CoordinatorService is the internal gRPC service for Coordinator <-> Router communication.
 // Routers connect to the Coordinator to receive configuration and quota assignments.
@@ -326,6 +327,8 @@ message AuthValidateConfigProto {
   string resource_path_param = 22;
   string credential_profile = 23;
   string resource_namespace = 24;
+  // Explicit account-only admission; requires preservation capability version1.
+  csar.config.v1.AccountScopeAnyOf account_scope_any_of = 25;
 }
 
 // ---------------------------------------------------------------------------

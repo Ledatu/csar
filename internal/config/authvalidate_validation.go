@@ -69,7 +69,7 @@ func (c *Config) validateAuthValidate(a *AuthValidateConfig, path, method string
 		if a.Mode != "token" && (policy.CertFile == "" || policy.KeyFile == "" || policy.InsecureSkipVerify) {
 			return fmt.Errorf("path %s method %s: %s introspection requires verified mutual TLS", path, method, a.Mode)
 		}
-		if a.RequiredScope == "" {
+		if a.RequiredScope == "" && a.AccountScopeAnyOf == nil {
 			return fmt.Errorf("path %s method %s: token required_scope is required", path, method)
 		}
 		if a.Mode != "token" && a.CacheTTL.Duration != 0 {
@@ -222,6 +222,12 @@ func (a *AuthValidateConfig) ValidateDelegationV2(path string) error {
 	if a == nil {
 		return nil
 	}
+	if err := ValidateAccountScopeAnyOf(a.Mode, a.RequiredScope, a.AccountScopeAnyOf); err != nil {
+		return err
+	}
+	if a.AccountScopeAnyOf != nil && a.SnapshotAccountScopeVersion != nil && *a.SnapshotAccountScopeVersion != 1 {
+		return fmt.Errorf("unsupported account scope policy version")
+	}
 	if a.Mode == "select" {
 		for i := range a.Methods {
 			if err := a.Methods[i].ValidateDelegationV2(path); err != nil {
@@ -235,7 +241,7 @@ func (a *AuthValidateConfig) ValidateDelegationV2(path string) error {
 		}
 		return nil
 	}
-	if !authntokens.ValidProfileID(a.CredentialProfile) || !authntokens.ValidNamespace(a.ResourceNamespace) || len(a.Audiences) != 1 || !authntokens.ValidAudience(a.Audiences[0]) || !authntokens.ValidScope(a.RequiredScope) || a.SellerPathParam != "" || a.CacheTTL.Duration != 0 {
+	if !authntokens.ValidProfileID(a.CredentialProfile) || !authntokens.ValidNamespace(a.ResourceNamespace) || len(a.Audiences) != 1 || !authntokens.ValidAudience(a.Audiences[0]) || (a.AccountScopeAnyOf == nil && !authntokens.ValidScope(a.RequiredScope)) || a.SellerPathParam != "" || a.CacheTTL.Duration != 0 {
 		return fmt.Errorf("invalid required v2 delegation bindings")
 	}
 	resource := a.Mode == authntokens.GrantResourceV2 || a.Mode == authntokens.AccessResourceV2
@@ -271,4 +277,23 @@ func (c *Config) ValidateRouteDelegationV2(a *AuthValidateConfig, path string, h
 
 func (a *AuthValidateConfig) ForwardsDelegationV2() bool {
 	return a != nil && a.hasMode(authntokens.GrantExchangeV2)
+}
+
+// ValidateAccountScopeAnyOf rejects invalid account-only policy before issuer I/O.
+// Scope grammar is generic; deployment policy selects the exact operations.
+func ValidateAccountScopeAnyOf(mode, required string, scopes []string) error {
+	if scopes == nil {
+		return nil
+	}
+	if (mode != authntokens.GrantExchangeV2 && mode != authntokens.GrantDiscoveryV2) || required != "" || len(scopes) == 0 || len(scopes) > 8 {
+		return fmt.Errorf("account_scope_any_of requires account v2 admission, one to eight scopes and no required_scope")
+	}
+	seen := make(map[string]bool, len(scopes))
+	for _, scope := range scopes {
+		if !authntokens.ValidScope(scope) || seen[scope] {
+			return fmt.Errorf("invalid or duplicate account scope")
+		}
+		seen[scope] = true
+	}
+	return nil
 }

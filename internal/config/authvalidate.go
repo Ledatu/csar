@@ -1,6 +1,9 @@
 package config
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // ResolveAuthValidatePolicies expands references, including selection methods.
 func (c *Config) ResolveAuthValidatePolicies() error {
@@ -67,6 +70,12 @@ func (c *Config) resolveAuthValidate(input AuthValidateConfig, terminal bool) (A
 	if input.RequiredScope != "" {
 		merged.RequiredScope = input.RequiredScope
 	}
+	if input.AccountScopeAnyOf != nil {
+		merged.AccountScopeAnyOf = slices.Clone(input.AccountScopeAnyOf)
+		merged.SnapshotAccountScopeVersion = input.SnapshotAccountScopeVersion
+	}
+	merged.AccountScopeAnyOf = slices.Clone(merged.AccountScopeAnyOf)
+
 	if input.ResourcePathParam != "" {
 		merged.ResourcePathParam = input.ResourcePathParam
 	}

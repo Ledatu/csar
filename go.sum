@@ -146,8 +146,12 @@ github.com/kylelemons/godebug v1.1.0 h1:RPNrshWIDI6G2gRW9EHilWtl7Z6Sb1BR0xunSBf0
 github.com/kylelemons/godebug v1.1.0/go.mod h1:9/0rRGxNHcop5bhtWyNeEfOS8JIWk580+fNqagV/RAw=
 github.com/ledatu/csar-core v0.1.48-0.20261209191428-3e2289621d3d h1:z/zVb5I6OTmkekY5kNR5QXnNdoRvJsP+8unakXDa2fw=
 github.com/ledatu/csar-core v0.1.48-0.20261209191428-3e2289621d3d/go.mod h1:im0Oy/+WaoNQ+5nwpidQ5HU76LsRV9+1+GLHyG38vfs=
+github.com/ledatu/csar-core v0.1.48-0.20261210210134-b07cebcf1bf0 h1:HoffvgHe280vj/98nJGg9ZmabRD3KUdwEMdnnOtyiBU=
+github.com/ledatu/csar-core v0.1.48-0.20261210210134-b07cebcf1bf0/go.mod h1:im0Oy/+WaoNQ+5nwpidQ5HU76LsRV9+1+GLHyG38vfs=
 github.com/ledatu/csar-proto v0.1.6-0.20261128002702-23ba024162a8 h1:RjyXay1WWi6OLvHfoXrz75aCbmdjfasKnp62XMMiLO0=
 github.com/ledatu/csar-proto v0.1.6-0.20261128002702-23ba024162a8/go.mod h1:ZGtHTVNny/O2IR7wsFUzRn0NZ9HgdPD/WIsVlbIF/sc=
+github.com/ledatu/csar-proto v0.1.6-0.20261210212557-0c0a3daa6c66 h1:jqVINm8CZ16V2xDzsN8XCOWWH3nELCFDao0yfJByVzk=
+github.com/ledatu/csar-proto v0.1.6-0.20261210212557-0c0a3daa6c66/go.mod h1:ZGtHTVNny/O2IR7wsFUzRn0NZ9HgdPD/WIsVlbIF/sc=
 github.com/lib/pq v1.12.3 h1:tTWxr2YLKwIvK90ZXEw8GP7UFHtcbTtty8zsI+YjrfQ=
 github.com/lib/pq v1.12.3/go.mod h1:/p+8NSbOcwzAEI7wiMXFlgydTwcgTr3OSKMsD2BitpA=
 github.com/lucasb-eyer/go-colorful v1.3.0 h1:2/yBRLdWBZKrf7gB40FoiKfAWYQ0lqNcbuQwVHXptag=
