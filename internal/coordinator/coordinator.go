@@ -402,6 +402,9 @@ func (c *Coordinator) sendFullConfigSnapshot(stream csarv1.CoordinatorService_Su
 		if routes[i].Route.UsageBudget != nil && metadata[config.UsageBudgetCapability] != "1" {
 			return status.Error(codes.FailedPrecondition, "router does not support usage budget policies")
 		}
+		if cfg.AuthValidateNeedsAccountScopeAnyOf(routes[i].Route.AuthValidate) && metadata[config.AccountScopeAnyOfCapability] != "1" {
+			return status.Error(codes.FailedPrecondition, "router does not support account scope alternatives")
+		}
 		if cfg.AuthValidateNeedsDelegationV2(routes[i].Route.AuthValidate) && metadata[config.DelegationV2Capability] != "2" {
 			return status.Error(codes.FailedPrecondition, "router does not support v2 delegation policies")
 		}
@@ -1072,6 +1075,7 @@ func authValidateToProto(a *config.AuthValidateConfig) *csarv1.AuthValidateConfi
 		IntrospectionEndpoint: a.IntrospectionEndpoint,
 		IntrospectionTls:      a.IntrospectionTLS,
 		RequiredScope:         a.RequiredScope,
+		AccountScopeAnyOf:     accountScopeAnyOfToProto(a.AccountScopeAnyOf),
 		CredentialProfile:     a.CredentialProfile, ResourceNamespace: a.ResourceNamespace,
 		SellerPathParam:   a.SellerPathParam,
 		ResourcePathParam: a.ResourcePathParam,
@@ -1340,4 +1344,11 @@ func quotasToProto(quotas []config.RequestQuota) []*throttlev1.RequestQuota {
 		out = append(out, &throttlev1.RequestQuota{Name: q.Name, Key: q.Key, Requests: safeInt32(q.Requests), Window: durationpb.New(q.Window.Duration)})
 	}
 	return out
+}
+
+func accountScopeAnyOfToProto(scopes []string) *configv1.AccountScopeAnyOf {
+	if scopes == nil {
+		return nil
+	}
+	return &configv1.AccountScopeAnyOf{PolicyVersion: 1, Scopes: append([]string{}, scopes...)}
 }

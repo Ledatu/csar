@@ -28,14 +28,27 @@ func (v *TokenValidator) wrapGrantV2(cfg TokenConfig, next http.Handler) http.Ha
 		if purpose == authntokens.GrantResource || purpose == authntokens.AccessResource {
 			in.Resource = &authntokens.ResourceRef{Namespace: cfg.ResourceNamespace, ID: authzmw.PathVarsFromContext(r.Context())[cfg.ResourcePathParam]}
 		}
-		if in.Validate() != nil {
-			rejectGrant(w, 403)
-			return
-		}
 		var out authntokens.DelegationResultV2
-		if err := v.postIntrospection(r, cfg.Endpoint, in, &out); err != nil {
-			apierror.New(apierror.CodeUpstreamError, 502, "authentication service unavailable").Write(w)
-			return
+		if cfg.AccountScopeAnyOf != nil {
+			var code int
+			out, code = v.introspectAccountScopes(r, cfg, &in)
+			if code != 0 {
+				if code == 502 {
+					apierror.New(apierror.CodeUpstreamError, 502, "authentication service unavailable").Write(w)
+				} else {
+					rejectGrant(w, code)
+				}
+				return
+			}
+		} else {
+			if in.Validate() != nil {
+				rejectGrant(w, 403)
+				return
+			}
+			if err := v.postIntrospection(r, cfg.Endpoint, in, &out); err != nil {
+				apierror.New(apierror.CodeUpstreamError, 502, "authentication service unavailable").Write(w)
+				return
+			}
 		}
 		if !out.Active {
 			rejectGrant(w, 401)

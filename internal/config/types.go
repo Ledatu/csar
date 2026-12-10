@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/ledatu/csar-core/configutil"
@@ -996,9 +997,14 @@ type AuthValidateConfig struct {
 	IntrospectionTLS      string `yaml:"introspection_tls,omitempty" json:"introspection_tls,omitempty"`
 
 	// RequiredScope binds the credential to the route operation.
-	RequiredScope     string `yaml:"required_scope,omitempty" json:"required_scope,omitempty"`
-	CredentialProfile string `yaml:"credential_profile,omitempty" json:"credential_profile,omitempty"`
-	ResourceNamespace string `yaml:"resource_namespace,omitempty" json:"resource_namespace,omitempty"`
+	RequiredScope string `yaml:"required_scope,omitempty" json:"required_scope,omitempty"`
+	// AccountScopeAnyOf is ordered account admission, never resource authority.
+	// Nil retains required_scope; a present empty list is invalid.
+	AccountScopeAnyOf []string `yaml:"account_scope_any_of,omitempty" json:"account_scope_any_of,omitempty"`
+	// SnapshotAccountScopeVersion is transport evidence, never a YAML default.
+	SnapshotAccountScopeVersion *uint32 `yaml:"-" json:"-"`
+	CredentialProfile           string  `yaml:"credential_profile,omitempty" json:"credential_profile,omitempty"`
+	ResourceNamespace           string  `yaml:"resource_namespace,omitempty" json:"resource_namespace,omitempty"`
 	// ResourcePathParam identifies the matched route parameter for grant-resource.
 	ResourcePathParam string `yaml:"resource_path_param,omitempty" json:"resource_path_param,omitempty"`
 	// SellerPathParam is the legacy seller protocol binding.
@@ -1056,6 +1062,23 @@ func (av *AuthValidateConfig) UnmarshalYAML(value *yaml.Node) error {
 	if value.Kind == yaml.ScalarNode {
 		av.Use = value.Value
 		return nil
+	}
+	if value.Kind == yaml.MappingNode {
+		alternatives, required := false, false
+		for i := 0; i+1 < len(value.Content); i += 2 {
+			switch value.Content[i].Value {
+			case "account_scope_any_of":
+				alternatives = true
+				if value.Content[i+1].Tag == "!!null" {
+					return fmt.Errorf("account_scope_any_of must be a nonempty scope list")
+				}
+			case "required_scope":
+				required = true
+			}
+		}
+		if alternatives && required {
+			return fmt.Errorf("account_scope_any_of and required_scope are mutually exclusive")
+		}
 	}
 	type avAlias AuthValidateConfig
 	var alias avAlias

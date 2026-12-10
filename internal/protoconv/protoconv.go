@@ -495,7 +495,7 @@ func protoToCacheInvalidationPoliciesMap(m map[string]*csarv1.CacheInvalidationC
 }
 
 func protoToAuthValidateConfig(a *csarv1.AuthValidateConfigProto) *config.AuthValidateConfig {
-	return &config.AuthValidateConfig{
+	result := &config.AuthValidateConfig{
 		Methods:               protoToAuthMethods(a.GetMethods()),
 		Use:                   a.GetUse(),
 		Mode:                  a.GetMode(),
@@ -520,6 +520,12 @@ func protoToAuthValidateConfig(a *csarv1.AuthValidateConfigProto) *config.AuthVa
 		CookieName:        a.GetCookieName(),
 		IssueTokens:       protoToIssueTokens(a.GetIssueTokens()),
 	}
+	if policy := a.GetAccountScopeAnyOf(); policy != nil {
+		result.AccountScopeAnyOf = append([]string{}, policy.GetScopes()...)
+		version := policy.GetPolicyVersion()
+		result.SnapshotAccountScopeVersion = &version
+	}
+	return result
 }
 
 func protoToIssueTokens(tokens []*csarv1.IssueTokenConfigProto) []config.IssueTokenConfig {

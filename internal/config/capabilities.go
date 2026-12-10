@@ -3,6 +3,7 @@ package config
 import "fmt"
 
 const AccessResourceCapability = "csar.access_resource_version"
+const AccountScopeAnyOfCapability = "csar.account_scope_any_of_version"
 const AccountOriginCapability = "csar.account_origin_version"
 
 const DelegationV2Capability = "csar.delegation_contract_version"
@@ -14,7 +15,7 @@ const ResponseCompressionCapability = "csar.response_compression_policy_version"
 // PolicyCapabilities returns owned version metadata for distributed route
 // semantics. New policies extend this registry instead of another wire field.
 func PolicyCapabilities() map[string]uint32 {
-	return map[string]uint32{AccessResourceCapability: 1, AccountOriginCapability: 1, AuditReleaseCapability: 1, UsageBudgetCapability: 1, RequestQuotaCapability: 1, DelegationV2Capability: 2, ResponseCompressionCapability: 1}
+	return map[string]uint32{AccountScopeAnyOfCapability: 1, AccessResourceCapability: 1, AccountOriginCapability: 1, AuditReleaseCapability: 1, UsageBudgetCapability: 1, RequestQuotaCapability: 1, DelegationV2Capability: 2, ResponseCompressionCapability: 1}
 }
 
 func (c *Config) RequiredCapabilities() map[string]uint32 {
@@ -29,6 +30,9 @@ func (c *Config) RequiredCapabilities() map[string]uint32 {
 			}
 			if methods[method].UsageBudget != nil {
 				required[UsageBudgetCapability] = 1
+			}
+			if c.AuthValidateNeedsAccountScopeAnyOf(methods[method].AuthValidate) {
+				required[AccountScopeAnyOfCapability] = 1
 			}
 			if c.AuthValidateNeedsDelegationV2(methods[method].AuthValidate) {
 				required[DelegationV2Capability] = 2
@@ -104,4 +108,8 @@ func (c *Config) authValidateNeeds(a *AuthValidateConfig, match func(*AuthValida
 		return false
 	}
 	return walk(a, 0)
+}
+
+func (c *Config) AuthValidateNeedsAccountScopeAnyOf(a *AuthValidateConfig) bool {
+	return c.authValidateNeeds(a, func(a *AuthValidateConfig) bool { return a.AccountScopeAnyOf != nil })
 }

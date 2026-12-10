@@ -95,7 +95,7 @@ func TestReloadRejectsIncompatibleOriginPolicySnapshot(t *testing.T) {
 }
 
 func TestReloadRejectsLostReleasePolicy(t *testing.T) {
-	for _, capability := range []string{config.AuditReleaseCapability, config.UsageBudgetCapability} {
+	for _, capability := range []string{config.AuditReleaseCapability, config.UsageBudgetCapability, config.AccountScopeAnyOfCapability} {
 		t.Run(capability, func(t *testing.T) {
 			rl := newTestReloader(t, reloadTestConfig("http://example.com", nil))
 			rl.policyCapabilities = map[string]uint32{capability: 1}

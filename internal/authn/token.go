@@ -19,6 +19,7 @@ import (
 	"github.com/ledatu/csar-core/gatewayctx"
 	"github.com/ledatu/csar-core/httpx"
 	"github.com/ledatu/csar/internal/apierror"
+	"github.com/ledatu/csar/internal/config"
 	"github.com/ledatu/csar/pkg/middleware/authzmw"
 )
 
@@ -30,6 +31,7 @@ type TokenConfig struct {
 	Endpoint          string
 	CredentialProfile string
 	ResourceNamespace string
+	AccountScopeAnyOf []string
 	RequiredScope     string
 	PlatformResource  bool
 	ResourcePathParam string
@@ -69,6 +71,12 @@ func NewTokenValidator(logger *slog.Logger, client *http.Client) *TokenValidator
 }
 
 func (v *TokenValidator) Wrap(cfg TokenConfig, next http.Handler) http.Handler {
+	if cfg.AccountScopeAnyOf != nil {
+		cfg.AccountScopeAnyOf = slices.Clone(cfg.AccountScopeAnyOf)
+		if config.ValidateAccountScopeAnyOf(cfg.Mode, cfg.RequiredScope, cfg.AccountScopeAnyOf) != nil {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { gatewayctx.StripTrusted(r.Header); rejectGrant(w, 403) })
+		}
+	}
 	if authntokens.IsDelegationV2(cfg.Mode) {
 		return v.wrapGrantV2(cfg, next)
 	}
@@ -237,7 +245,8 @@ func (v *TokenValidator) postIntrospection(r *http.Request, endpoint string, pay
 		return fmt.Errorf("introspection returned HTTP %d", resp.StatusCode)
 	}
 
-	if _, v2 := result.(*authntokens.DelegationResultV2); v2 {
+	switch result.(type) {
+	case *authntokens.DelegationResultV2, *accountDelegationResult:
 		return httpx.ReadStrictJSON(&http.Request{Body: http.MaxBytesReader(nil, resp.Body, 16<<10)}, result)
 	}
 	if err := decodeTokenResponse(resp.Body, result); err != nil {
