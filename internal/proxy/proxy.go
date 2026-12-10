@@ -26,12 +26,13 @@ import (
 type csarCtxKey struct{ name string }
 
 var (
-	ctxKeyWaitMS           = csarCtxKey{"X-CSAR-Wait-MS"}
-	ctxKeyStatus           = csarCtxKey{"X-CSAR-Status"}
-	ctxKeyRetryAftr        = csarCtxKey{"Retry-After"}
-	ctxKeyProtoVer         = csarCtxKey{"X-CSAR-Protocol-Version"}
-	ctxKeyStripCORS        = csarCtxKey{"strip-upstream-cors"}
-	ctxKeyResponseObserver = csarCtxKey{"response-observer"}
+	ctxKeyWaitMS                  = csarCtxKey{"X-CSAR-Wait-MS"}
+	ctxKeyStatus                  = csarCtxKey{"X-CSAR-Status"}
+	ctxKeyRetryAftr               = csarCtxKey{"Retry-After"}
+	ctxKeyProtoVer                = csarCtxKey{"X-CSAR-Protocol-Version"}
+	ctxKeyStripCORS               = csarCtxKey{"strip-upstream-cors"}
+	ctxKeyResponseObserver        = csarCtxKey{"response-observer"}
+	ctxKeyResponseHeadersObserver = csarCtxKey{"response-headers-observer"}
 )
 
 var protocolHeaderKeys = [...]csarCtxKey{ctxKeyWaitMS, ctxKeyStatus, ctxKeyRetryAftr, ctxKeyProtoVer}
@@ -60,6 +61,23 @@ func WithResponseObserver(ctx context.Context, observe func(status int)) context
 func observeResponse(ctx context.Context, status int) {
 	if observe, ok := ctx.Value(ctxKeyResponseObserver).(func(int)); ok {
 		observe(status)
+	}
+}
+
+// MCPAuditHeader is private receiver-to-router diagnostic metadata. It must
+// never be forwarded to clients, including when audit is disabled.
+const MCPAuditHeader = "X-Aurum-MCP-Audit"
+
+// WithResponseHeadersObserver observes upstream headers before private metadata
+// is stripped. The callback must not retain or modify the headers. It receives
+// nil on transport failure so a previous attempt cannot become the final audit.
+func WithResponseHeadersObserver(ctx context.Context, observe func(http.Header)) context.Context {
+	return context.WithValue(ctx, ctxKeyResponseHeadersObserver, observe)
+}
+
+func observeResponseHeaders(ctx context.Context, headers http.Header) {
+	if observe, ok := ctx.Value(ctxKeyResponseHeadersObserver).(func(http.Header)); ok {
+		observe(headers)
 	}
 }
 
@@ -258,6 +276,7 @@ func (rp *ReverseProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 //   - "append": incoming request path is appended to the target base path.
 //     Use when target_url is a base prefix (e.g. "https://api.example.com/v2").
 func (rp *ReverseProxy) director(req *http.Request) {
+	req.Header.Del(MCPAuditHeader)
 	req.URL.Scheme = rp.target.Scheme
 	req.URL.Host = rp.target.Host
 	req.Host = rp.target.Host
@@ -301,6 +320,9 @@ func joinPaths(base, reqPath string) string {
 // (via WithCSARHeaders) before the proxy ran.
 func (rp *ReverseProxy) modifyResponse(resp *http.Response) error {
 	observeResponse(resp.Request.Context(), resp.StatusCode)
+	observeResponseHeaders(resp.Request.Context(), resp.Header)
+	resp.Header.Del(MCPAuditHeader)
+	resp.Trailer.Del(MCPAuditHeader)
 	ctx := resp.Request.Context()
 	if ShouldStripUpstreamCORS(ctx) {
 		StripUpstreamCORSHeaders(resp.Header)
@@ -313,6 +335,7 @@ func (rp *ReverseProxy) modifyResponse(resp *http.Response) error {
 func (rp *ReverseProxy) errorHandler(w http.ResponseWriter, r *http.Request, err error) {
 	applyProtocolHeaders(w.Header(), r.Context())
 	observeResponse(r.Context(), 0)
+	observeResponseHeaders(r.Context(), nil)
 	requestID := r.Header.Get("X-Request-ID")
 	var netErr net.Error
 	if errors.Is(err, context.DeadlineExceeded) ||

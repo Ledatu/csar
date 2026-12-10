@@ -1,3 +1,16 @@
+## Safe hosted MCP call audit — source only
+
+For authenticated POST /seller-mcp/rpc over verified backend mTLS, the proxy
+observes and strips the receiver's private X-Aurum-MCP-Audit header, then the
+router validates its bounded version-1 wire summary into metadata.mcp. Method,
+tool, outcome, protocol versions and safe reason/codes use a strict vocabulary;
+caller headers, foreign routes, unknown fields, transport failures and mismatched
+HTTP outcomes cannot supply this metadata. Generic RPC body/query capture is
+suppressed on this route, including reflected error text. Existing HTTP audit
+modes/explicit response-off remain authoritative. Install Router before the
+compatible hosted receiver; old receivers remain usable without MCP details.
+No config, credentials, schema or production activation change.
+
 ## Exact public OAuth registration schema — source only
 
 Core is pinned to 3e228962 so csar-helper validates the optional bounded
