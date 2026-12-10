@@ -152,7 +152,7 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 		responseCapture = *rt.auditCapture
 	}
 	captureResponse := rt.auditMode.IsActive() && responseCapture.Response != "off"
-	captureBody := rt.auditCapture != nil && rt.auditCapture.CaptureRequestEnabled() && methodMayHaveBody(rt.method)
+	captureBody := rt.auditCapture != nil && rt.auditCapture.CaptureRequestEnabled() && methodMayHaveBody(rt.method) && !isMCPAuditRoute(rt)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		// Preflights have always returned before the audited upstream pipeline.
@@ -166,10 +166,22 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 			state = &auditRequestState{verified: true, identity: gatewayctx.FromRequest(req), operationID: uuid.NewString()}
 			req = req.WithContext(context.WithValue(req.Context(), auditRequestKey{}, state))
 		}
+		rec := &auditResponseCapture{ResponseWriter: w, statusCode: http.StatusOK, capture: captureResponse}
 		req = req.WithContext(proxy.WithResponseObserver(req.Context(), func(status int) {
 			state.transportFailure = status == 0
 			state.upstreamStatus = status
+			// MCP receiver errors can reflect arbitrary RPC input. Preserve existing
+			// sanitized router denials/transport diagnostics, but never copy RPC bodies.
+			if isMCPAuditRoute(rt) {
+				rec.capture = captureResponse && status == 0
+			}
 		}))
+		var mcpMetadata *mcpAuditMetadata
+		if captureResponse && trustedMCPAuditRoute(rt) {
+			req = req.WithContext(proxy.WithResponseHeadersObserver(req.Context(), func(headers http.Header) {
+				mcpMetadata = readMCPAuditMetadata(headers, state.upstreamStatus)
+			}))
+		}
 		auditSecrets(req, state)
 		var (
 			beforeState  json.RawMessage
@@ -190,7 +202,6 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 			}
 		}
 
-		rec := &auditResponseCapture{ResponseWriter: w, statusCode: http.StatusOK, capture: captureResponse}
 		next.ServeHTTP(rec, req)
 		// ReverseProxy writes a successful upgrade directly to the hijacked
 		// connection, bypassing WriteHeader. The trusted proxy hook saw 101.
@@ -222,6 +233,9 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 			"route":       rt.routeKey,
 			"audit_mode":  string(rt.auditMode),
 		}
+		if mcpMetadata != nil && state.verified && state.identity.Subject != "" && state.identity.CredentialID != "" && state.upstream && !state.transportFailure && state.upstreamStatus == rec.statusCode {
+			metaMap["mcp"] = mcpMetadata
+		}
 		if state.releaseEventID != "" {
 			metaMap["release_event_id"] = state.releaseEventID
 		}
@@ -238,7 +252,7 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 				metaMap["request_content_type"] = contentType
 			}
 		}
-		if state.verified && rt.auditCapture != nil && rt.auditCapture.IncludeQueryEnabled() {
+		if state.verified && !isMCPAuditRoute(rt) && rt.auditCapture != nil && rt.auditCapture.IncludeQueryEnabled() {
 			if queryMeta := captureQueryParams(req, rt.auditCapture); len(queryMeta) > 0 {
 				metaMap["query"] = queryMeta
 			}
@@ -263,6 +277,9 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 			}
 			if !rec.capture {
 				diag.OmissionReason = "streaming"
+				if isMCPAuditRoute(rt) {
+					diag.OmissionReason = "mcp_summary_only"
+				}
 			}
 			response = &diag
 		}
