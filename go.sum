@@ -152,6 +152,8 @@ github.com/ledatu/csar-core v0.1.48-0.20261212142127-13e6ec7bb22e h1:swgR+87chU2
 github.com/ledatu/csar-core v0.1.48-0.20261212142127-13e6ec7bb22e/go.mod h1:im0Oy/+WaoNQ+5nwpidQ5HU76LsRV9+1+GLHyG38vfs=
 github.com/ledatu/csar-core v0.1.48-0.20261212174132-33a78e50a5ab h1:18O69pFwCw4AmI6cP4KfzaaNhzdBIQhPrbIJl6CQr4c=
 github.com/ledatu/csar-core v0.1.48-0.20261212174132-33a78e50a5ab/go.mod h1:im0Oy/+WaoNQ+5nwpidQ5HU76LsRV9+1+GLHyG38vfs=
+github.com/ledatu/csar-core v0.1.48-0.20261212180134-cd780f9d63e9 h1:8xCaa6YJwt5DmHjkyMyxe/a1zAZ5KneHnbaaCQU7xak=
+github.com/ledatu/csar-core v0.1.48-0.20261212180134-cd780f9d63e9/go.mod h1:im0Oy/+WaoNQ+5nwpidQ5HU76LsRV9+1+GLHyG38vfs=
 github.com/ledatu/csar-proto v0.1.6-0.20261128002702-23ba024162a8 h1:RjyXay1WWi6OLvHfoXrz75aCbmdjfasKnp62XMMiLO0=
 github.com/ledatu/csar-proto v0.1.6-0.20261128002702-23ba024162a8/go.mod h1:ZGtHTVNny/O2IR7wsFUzRn0NZ9HgdPD/WIsVlbIF/sc=
 github.com/ledatu/csar-proto v0.1.6-0.20261210212557-0c0a3daa6c66 h1:jqVINm8CZ16V2xDzsN8XCOWWH3nELCFDao0yfJByVzk=
