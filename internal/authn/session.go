@@ -25,11 +25,14 @@ const tokenCacheSafetyMargin = 5 * time.Second
 
 // SessionConfig holds the configuration for session-based auth validation.
 type SessionConfig struct {
-	Endpoint       string
-	CookieName     string
-	ForwardHeaders []string
-	CacheTTL       time.Duration
-	IssueTokens    []IssueTokenConfig
+	// FreshValidation renews issuer confirmation before a protected response.
+	// It never extends the issuer expiry or permits fallback on issuer failure.
+	FreshValidation bool
+	Endpoint        string
+	CookieName      string
+	ForwardHeaders  []string
+	CacheTTL        time.Duration
+	IssueTokens     []IssueTokenConfig
 }
 
 // IssueTokenConfig configures one authn-managed route token injection.
@@ -148,7 +151,7 @@ func (v *SessionValidator) validate(cfg SessionConfig, cookie *http.Cookie) (*se
 	now := time.Now()
 
 	v.mu.RLock()
-	if e, ok := v.cache[cacheKey]; ok && now.Before(e.expiresAt) && now.Sub(e.fetchedAt) < cfg.CacheTTL {
+	if e, ok := v.cache[cacheKey]; !cfg.FreshValidation && ok && now.Before(e.expiresAt) && now.Sub(e.fetchedAt) < cfg.CacheTTL {
 		v.mu.RUnlock()
 		return e, nil
 	}

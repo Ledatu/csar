@@ -795,11 +795,12 @@ func (r *Router) setupSession(rt *route, fr config.FlatRoute, cfg *config.Config
 		})
 	}
 	rt.sessionConfig = &authn.SessionConfig{
-		Endpoint:       fr.Route.AuthValidate.SessionEndpoint,
-		CookieName:     fr.Route.AuthValidate.CookieName,
-		ForwardHeaders: fr.Route.AuthValidate.ForwardHeaders,
-		CacheTTL:       fr.Route.AuthValidate.CacheTTL.Duration,
-		IssueTokens:    issueTokens,
+		FreshValidation: fr.Route.AuditRelease,
+		Endpoint:        fr.Route.AuthValidate.SessionEndpoint,
+		CookieName:      fr.Route.AuthValidate.CookieName,
+		ForwardHeaders:  fr.Route.AuthValidate.ForwardHeaders,
+		CacheTTL:        fr.Route.AuthValidate.CacheTTL.Duration,
+		IssueTokens:     issueTokens,
 	}
 	logger.Info("session validation enabled",
 		"route", key,
