@@ -140,3 +140,76 @@ func TestCachedResponsesKeepUpstreamRepresentationAcrossPolicyChanges(t *testing
 		t.Fatalf("expected the second policy to use the upstream cache entry; calls=%d", calls.Load())
 	}
 }
+
+func TestResponseCompressionPreservesNoStore(t *testing.T) {
+	plain := []byte(`{"data":"` + strings.Repeat("no-store", 2048) + `"}`)
+	for _, tc := range []struct {
+		name, mode, accept, requestCC, responseCC string
+		wantGzip                                  bool
+	}{
+		{"no-store", "gzip", "gzip", "", "no-store", true},
+		{"combined directives", "gzip", "gzip", "", "private, no-store, no-cache, max-age=0", true},
+		{"request no-store", "gzip", "gzip", "no-store", "no-store", true},
+		{"response no-transform", "gzip", "gzip", "", "no-store, no-transform", false},
+		{"request no-transform", "gzip", "gzip", "no-store, no-transform", "no-store", false},
+		{"client refuses", "gzip", "identity", "", "no-store", false},
+		{"policy disabled", "passthrough", "gzip", "", "no-store", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls atomic.Int32
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				calls.Add(1)
+				if req.Header.Get("Cache-Control") != tc.requestCC {
+					t.Error("request cache policy changed")
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Cache-Control", tc.responseCC)
+				_, _ = w.Write(plain)
+			}))
+			defer upstream.Close()
+			cfg := newTestConfig(map[string]config.PathConfig{"/data": {"get": {
+				Backend:             config.BackendConfig{TargetURL: upstream.URL},
+				ResponseCompression: &config.ResponseCompressionConfig{Mode: tc.mode},
+				Cache:               &config.CacheConfig{TTL: config.Duration{Duration: time.Minute}},
+			}}})
+			r, err := New(cfg, newTestLogger())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer r.Close()
+			for attempt := range 2 {
+				req := httptest.NewRequest(http.MethodGet, "/data", nil)
+				req.Header.Set("Accept-Encoding", tc.accept)
+				req.Header.Set("Cache-Control", tc.requestCC)
+				rec := httptest.NewRecorder()
+				r.ServeHTTP(rec, req)
+				if rec.Code != http.StatusOK || calls.Load() != int32(attempt+1) {
+					t.Fatalf("no-store response reused or failed: status=%d upstream calls=%d", rec.Code, calls.Load())
+				}
+				if rec.Header().Get("Cache-Control") != tc.responseCC {
+					t.Fatal("response cache policy changed")
+				}
+				if (rec.Header().Get("Content-Encoding") == "gzip") != tc.wantGzip {
+					t.Fatalf("unexpected encoding: %v", rec.Header())
+				}
+				body := rec.Body.Bytes()
+				if tc.wantGzip {
+					zr, err := gzip.NewReader(bytes.NewReader(body))
+					if err != nil {
+						t.Fatal(err)
+					}
+					body, err = io.ReadAll(zr)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if err := zr.Close(); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if !bytes.Equal(body, plain) {
+					t.Fatal("response contents changed")
+				}
+			}
+		})
+	}
+}
