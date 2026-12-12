@@ -78,6 +78,8 @@ which defaults off; route passthrough/gzip overrides it. Upstream negotiation,
 gzip bytes and cache representations remain intact. Coordinator snapshots carry
 the shared csar-proto policy and preservation capability; upgrade readers before
 publishing policies. The client-facing wire protocol remains v1.
+Cache-Control no-store/no-cache/private are preserved and permit generated gzip;
+no-transform still prevents it. Cache storage restrictions remain independent.
 Health/readiness and unsupported representations
 are not newly encoded. Response cache keys now isolate all Accept-Encoding lines;
 GET/HEAD encoding version and post-v2 create a cold cache during mixed-version

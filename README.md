@@ -1414,7 +1414,10 @@ negotiate eligible HTTP 200 JSON responses with the client. The decision buffers
 only the bounded prefix, and explicit flush prioritizes streaming even for small
 bodies. Already-encoded upstream responses, including multiple Content-Encoding
 header lines, pass through without recompression. HEAD, ranges, partial/non-JSON
-responses, upgrades, cookies, no-store and no-transform do not get generated gzip.
+responses, upgrades, cookies and no-transform do not get generated gzip.
+Cache-Control: no-store, no-cache and private are preserved and do not prevent
+gzip. Cache storage restrictions still apply: a no-store response is never saved
+for reuse, regardless of its encoding. Do not remove Cache-Control to enable gzip.
 No request decompression or new retries are introduced.
 
 Compression wraps the final matched-route response outside audit, redaction and
