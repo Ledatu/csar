@@ -1,3 +1,7 @@
+## Native CIMD configuration helper compatibility
+
+The shared Core pin accepts explicit native public-client application_type and exact loopback callback declarations in Authn configuration. This helper compatibility update does not deploy Router runtime or widen route admission.
+
 ## Ordered account-scope admission — source only
 
 `account_scope_any_of` is an explicit ordered one-to-eight-scope alternative to
