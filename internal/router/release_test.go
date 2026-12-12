@@ -31,7 +31,7 @@ func (r *releaseRecorder) RecordSync(ctx context.Context, ev *auditcore.Event) e
 	return r.release(ctx, ev)
 }
 
-func releaseFixture(t *testing.T, recorder *releaseRecorder) (*Router, *atomic.Int32) {
+func releaseFixture(t *testing.T, recorder *releaseRecorder, configure ...func(*config.Config)) (*Router, *atomic.Int32) {
 	t.Helper()
 	issuer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie("session")
@@ -47,8 +47,11 @@ func releaseFixture(t *testing.T, recorder *releaseRecorder) (*Router, *atomic.I
 	}))
 	t.Cleanup(issuer.Close)
 	calls := &atomic.Int32{}
-	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		calls.Add(1)
+		if req.URL.Query().Get("slow") == "1" {
+			time.Sleep(500 * time.Millisecond)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"protected":"report"}`))
 	}))
@@ -70,6 +73,9 @@ func releaseFixture(t *testing.T, recorder *releaseRecorder) (*Router, *atomic.I
 	t.Cleanup(func() { _ = client.Close() })
 	mode := config.AuditModeAll
 	cfg := newTestConfig(map[string]config.PathConfig{"/report": {"get": {Backend: config.BackendConfig{TargetURL: backend.URL}, AuthValidate: &config.AuthValidateConfig{Mode: "session", SessionEndpoint: issuer.URL, CookieName: "session"}, Authz: &config.AuthzRouteConfig{Subject: "{header.X-Gateway-Subject}", ScopeType: "tenant", ScopeID: "wildberries:cabinet", Resource: "report", Action: "read"}, Audit: &mode, AuditRelease: true, Cache: &config.CacheConfig{Key: "shared-authorized-report", TTL: config.Duration{Duration: time.Minute}}}}})
+	for _, apply := range configure {
+		apply(cfg)
+	}
 	router, err := New(cfg, newTestLogger(), func(r *Router) { r.auditClient = recorder }, WithAuthzClient(client))
 	if err != nil {
 		t.Fatal(err)
@@ -176,6 +182,89 @@ func TestLateProtectedResponseCannotReleaseExpiredData(t *testing.T) {
 			guard.finish()
 			if raw.Code != 401 || strings.Contains(raw.Body.String(), "protected-body") || raw.Header().Get("X-Private") != "" || raw.Header().Get("Trailer") != "" || raw.Header().Get("X-Private-Trailer") != "" {
 				t.Fatal("expired response leaked headers/body/trailers", raw)
+			}
+		})
+	}
+}
+
+// A capability/ordinary read may prime the same authentication cache immediately
+// before a cold report. The report must not inherit the last fraction of its lease.
+func TestProtectedSlowReportRefreshesSessionBeforeDispatch(t *testing.T) {
+	for _, selected := range []bool{false, true} {
+		t.Run(fmt.Sprint(selected), func(t *testing.T) {
+			var validations atomic.Int32
+			var revoked, unavailable, expiresDuringRead atomic.Bool
+			issuer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				validations.Add(1)
+				if unavailable.Load() {
+					w.WriteHeader(503)
+					return
+				}
+				if revoked.Load() {
+					w.WriteHeader(401)
+					return
+				}
+				expiry := time.Now().Add(time.Hour)
+				if expiresDuringRead.Load() {
+					expiry = time.Now().Add(100 * time.Millisecond)
+				}
+				w.Header().Set(authntokens.HeaderSessionExpiresAt, expiry.Format(time.RFC3339Nano))
+				w.Header().Set(gatewayctx.HeaderSubject, "reader")
+				if err := gatewayctx.SetCaller(w.Header(), &caller.Identity{Version: 1, CallerKind: caller.Human, CallerID: "reader", OwnerSubject: "reader", EffectiveSubject: "reader", CredentialKind: caller.Session, Assurance: caller.Verified}); err != nil {
+					t.Error(err)
+				}
+			}))
+			t.Cleanup(issuer.Close)
+			recorder := &releaseRecorder{release: func(context.Context, *auditcore.Event) error { return nil }}
+			router, calls := releaseFixture(t, recorder, func(cfg *config.Config) {
+				report := cfg.Paths["/report"]["get"]
+				session := config.AuthValidateConfig{Mode: "session", SessionEndpoint: issuer.URL, CookieName: "session", CacheTTL: config.Duration{Duration: time.Second}}
+				report.AuthValidate = &session
+				if selected {
+					alternate := session
+					alternate.CookieName = "alternate-session"
+					report.AuthValidate = &config.AuthValidateConfig{Mode: "select", Methods: []config.AuthValidateConfig{session, alternate}}
+				}
+				cfg.Paths["/report"]["get"] = report
+				warm := report
+				warm.AuditRelease = false
+				warm.Cache = nil
+				cfg.Paths["/warm"] = config.PathConfig{"get": warm}
+				expired := report
+				expired.Cache = nil
+				cfg.Paths["/expired"] = config.PathConfig{"get": expired}
+			})
+			send := func(path string) *httptest.ResponseRecorder {
+				req := httptest.NewRequest(http.MethodGet, path, nil)
+				req.AddCookie(&http.Cookie{Name: "session", Value: "valid"})
+				w := httptest.NewRecorder()
+				router.ServeHTTP(w, req)
+				return w
+			}
+			if w := send("/warm"); w.Code != 200 {
+				t.Fatal(w.Code, w.Body.String())
+			}
+			time.Sleep(750 * time.Millisecond)
+			if w := send("/report?slow=1"); w.Code != 200 || validations.Load() != 2 {
+				t.Fatal("slow report reused near-expired authentication", w.Code, w.Body.String(), validations.Load())
+			}
+			before := calls.Load()
+			if w := send("/report?slow=1"); w.Code != 200 || w.Header().Get("X-CSAR-Cache") != "HIT" || calls.Load() != before || validations.Load() != 3 {
+				t.Fatal("fresh authentication broke result cache", w.Code, w.Header(), validations.Load())
+			}
+			revoked.Store(true)
+			if w := send("/report?slow=1"); w.Code != 401 || calls.Load() != before {
+				t.Fatal("cached report bypassed revocation", w.Code)
+			}
+			revoked.Store(false)
+			unavailable.Store(true)
+			if w := send("/report?slow=1"); w.Code != 502 || calls.Load() != before {
+				t.Fatal("issuer failure fell back to cached authentication", w.Code)
+			}
+			unavailable.Store(false)
+			expiresDuringRead.Store(true)
+			if w := send("/expired?slow=1"); w.Code != 401 || strings.Contains(w.Body.String(), `"protected":"report"`) {
+				t.Fatal("genuine source expiry released protected data", w.Code, w.Body.String())
 			}
 		})
 	}

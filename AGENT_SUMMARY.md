@@ -1,3 +1,15 @@
+## Fresh session validation for protected report releases
+
+AuditRelease routes obtain a fresh issuer session validation before backend/cache
+use, including selected session branches. A preceding capability/ordinary read
+can no longer leave a slow report with only the tail of a cached validation lease.
+Ordinary routes retain their authentication cache, and protected result Redis
+caches remain enabled after fresh authentication, authorization and the audit
+receipt. Session/lease expiry and late response guards remain unchanged; revoked
+sessions and issuer failures never fall back to a cached identity. Existing
+signed-origin token validation is unchanged. No TTL, route, policy, protocol,
+issuer/grant or production activation change is included in this source repair.
+
 ## Native CIMD configuration helper compatibility
 
 The shared Core pin accepts explicit native public-client application_type and exact loopback callback declarations in Authn configuration. This helper compatibility update does not deploy Router runtime or widen route admission.
