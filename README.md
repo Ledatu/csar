@@ -1300,6 +1300,13 @@ only after persistent broker confirmation. A failed or uncertain receipt returns
 retryable `503 audit_unavailable`; HIT requires its own current-caller receipt.
 Streaming requests are unsupported under this policy.
 
+Protected session reads obtain a fresh issuer confirmation before dispatch,
+including a session selected by `mode: select`. This prevents a slow result from
+inheriting the last seconds of an ordinary authentication-cache entry. Ordinary
+routes retain their authentication cache, and protected result caching remains
+enabled. Neither the session expiry nor the validation TTL is extended: an
+issuer outage, revocation or expiry during processing still blocks release.
+
 The compact `read.release_authorized` event records permission to attempt release,
 not payload existence, receipt by the client or PG persistence. A separate final
 event includes `release_event_id` and cache outcome. No receipt/identity enters
