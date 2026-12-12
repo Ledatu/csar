@@ -15,7 +15,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.10.0 // indirect
-	github.com/ledatu/csar-core v0.1.48-0.20261210210134-b07cebcf1bf0
+	github.com/ledatu/csar-core v0.1.48-0.20261212142127-13e6ec7bb22e
 	github.com/ledatu/csar-proto v0.1.6-0.20261210212557-0c0a3daa6c66
 	github.com/lib/pq v1.12.3
 	github.com/modelcontextprotocol/go-sdk v1.6.0
