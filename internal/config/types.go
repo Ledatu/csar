@@ -1600,7 +1600,7 @@ type AuditClientConfig struct {
 //	x-csar-audit-capture: "seller-mutation-audit"
 //	x-csar-audit-capture: { use: "seller-mutation-audit", max_bytes: 4096 }
 type AuditCaptureConfig struct {
-	// Response is errors by default on audited routes, or off; it never enables request capture.
+	// Response is errors by default, off, or summary (private operation metadata, no upstream bodies/queries).
 	Response         string `yaml:"response,omitempty" json:"response,omitempty"`
 	ResponseMaxBytes int64  `yaml:"response_max_bytes,omitempty" json:"response_max_bytes,omitempty"`
 	// Use references a named audit_capture_policies entry.

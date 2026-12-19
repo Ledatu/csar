@@ -343,11 +343,11 @@ func (r *Router) buildRoute(cfg *config.Config, fr config.FlatRoute, cbManager *
 		capture := fr.Route.AuditCapture
 		if capture.CaptureRequestEnabled() || capture.CaptureResponseEnabled() {
 			if r.auditClient == nil {
-				return fmt.Errorf("route %s has x-csar-audit-capture with payload capture but no audit client is configured",
+				return fmt.Errorf("route %s has x-csar-audit-capture with diagnostics capture but no audit client is configured",
 					key)
 			}
 			if !rt.auditMode.IsActive() {
-				return fmt.Errorf("route %s has x-csar-audit-capture with payload capture but x-csar-audit is off",
+				return fmt.Errorf("route %s has x-csar-audit-capture with diagnostics capture but x-csar-audit is off",
 					key)
 			}
 		}

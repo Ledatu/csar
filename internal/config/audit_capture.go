@@ -140,6 +140,9 @@ func (c *Config) resolveAuditCaptureRoute(route *AuditCaptureConfig, global Audi
 		merged.Redact = ""
 	}
 
+	if err := validateAuditResponseCapture(merged); err != nil {
+		return merged, err
+	}
 	return merged, nil
 }
 
@@ -162,9 +165,11 @@ func (c AuditCaptureConfig) CaptureRequestEnabled() bool {
 	return c.Request != nil && *c.Request
 }
 
-// CaptureResponseEnabled reports an explicit response capture request for config
+// CaptureResponseEnabled reports explicit diagnostics/summary capture for config
 // validation. Audited routes also capture errors when Response is unspecified.
-func (c AuditCaptureConfig) CaptureResponseEnabled() bool { return c.Response == "errors" }
+func (c AuditCaptureConfig) CaptureResponseEnabled() bool {
+	return c.Response == "errors" || c.Response == "summary"
+}
 
 // IncludeQueryEnabled reports whether query params should be captured.
 func (c AuditCaptureConfig) IncludeQueryEnabled() bool {
@@ -178,8 +183,11 @@ func (c AuditCaptureConfig) RedactionEnabled() bool {
 }
 
 func validateAuditResponseCapture(c AuditCaptureConfig) error {
-	if c.Response != "" && c.Response != "off" && c.Response != "errors" {
-		return fmt.Errorf("audit response must be off or errors")
+	if c.Response != "" && c.Response != "off" && c.Response != "errors" && c.Response != "summary" {
+		return fmt.Errorf("audit response must be off, errors or summary")
+	}
+	if c.Response == "summary" && (c.CaptureRequestEnabled() || (c.IncludeQuery != nil && *c.IncludeQuery)) {
+		return fmt.Errorf("summary audit forbids request body and query capture")
 	}
 	if c.ResponseMaxBytes < 0 || c.ResponseMaxBytes > 4096 {
 		return fmt.Errorf("audit response_max_bytes must be between 0 and 4096")
