@@ -64,9 +64,9 @@ func observeResponse(ctx context.Context, status int) {
 	}
 }
 
-// MCPAuditHeader is private receiver-to-router diagnostic metadata. It must
-// never be forwarded to clients, including when audit is disabled.
-const MCPAuditHeader = "X-Aurum-MCP-Audit"
+// Retain unconditional stripping of the retired private header for privacy.
+// Its decoder and all protocol-specific router handling have been removed.
+const retiredAuditHeader = "X-Aurum-MCP-Audit"
 
 // WithResponseHeadersObserver observes upstream headers before private metadata
 // is stripped. The callback must not retain or modify the headers. It receives

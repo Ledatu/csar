@@ -17,7 +17,7 @@ func TestPrivateAuditHeadersAndLateTrailersNeverForwarded(t *testing.T) {
 				if _, err := io.ReadAll(r.Body); err != nil {
 					t.Error(err)
 				}
-				for _, h := range []string{summary.Header, MCPAuditHeader} {
+				for _, h := range []string{summary.Header, retiredAuditHeader} {
 					if r.Header.Get(h) != "" || r.Trailer.Get(h) != "" {
 						t.Error("caller private header/trailer forwarded")
 					}
@@ -29,7 +29,7 @@ func TestPrivateAuditHeadersAndLateTrailersNeverForwarded(t *testing.T) {
 				w.Header().Add("Trailer", "Public-Checksum")
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = io.WriteString(w, `{"ok":true}`)
-				for _, h := range []string{summary.Header, MCPAuditHeader} {
+				for _, h := range []string{summary.Header, retiredAuditHeader} {
 					if announced {
 						w.Header().Set(h, "private-canary")
 					} else {
@@ -50,7 +50,7 @@ func TestPrivateAuditHeadersAndLateTrailersNeverForwarded(t *testing.T) {
 				t.Fatal(err)
 			}
 			req.Trailer = http.Header{}
-			for _, h := range []string{summary.Header, MCPAuditHeader} {
+			for _, h := range []string{summary.Header, retiredAuditHeader} {
 				req.Header.Set(h, "private-canary")
 				req.Trailer.Set(h, "private-canary")
 			}
@@ -63,7 +63,7 @@ func TestPrivateAuditHeadersAndLateTrailersNeverForwarded(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, h := range []string{summary.Header, MCPAuditHeader} {
+			for _, h := range []string{summary.Header, retiredAuditHeader} {
 				if resp.Header.Get(h) != "" || resp.Trailer.Get(h) != "" {
 					t.Fatal("private header/trailer leaked")
 				}

@@ -122,3 +122,27 @@ func TestUniversalOperationAudit(t *testing.T) {
 		})
 	}
 }
+
+func TestSummaryAuditPreservesRouterDenialClassification(t *testing.T) {
+	recorder := &stubAuditRecorder{}
+	router := &Router{auditClient: recorder}
+	rt := &route{method: "POST", originalPath: "/custom-rpc", routeKey: "POST:/custom-rpc", auditMode: config.AuditModeAll, auditCapture: &config.AuditCaptureConfig{Response: "summary"}}
+	handler := router.wrapUpstreamWithAudit(rt, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		state := auditState(r)
+		state.verified = false
+		state.identity = gatewayctx.Identity{}
+		state.stage = "authentication"
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(401)
+		_, _ = io.WriteString(w, `{"error":{"code":"auth_failed","message":"private-canary"}}`)
+	}))
+	out := httptest.NewRecorder()
+	handler.ServeHTTP(out, httptest.NewRequest("POST", "/custom-rpc", nil))
+	if len(recorder.events) != 1 {
+		t.Fatal("router denial missing")
+	}
+	raw := string(recorder.events[0].Metadata)
+	if !strings.Contains(raw, "auth_failed") || strings.Contains(raw, "private-canary") || strings.Contains(raw, `"operation"`) {
+		t.Fatal("denial classification lost or private data captured", raw)
+	}
+}

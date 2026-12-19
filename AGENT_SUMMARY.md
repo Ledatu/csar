@@ -1,4 +1,4 @@
-## Universal private operation audit summary — migration receiver
+## Universal private operation audit summary
 
 The shared Core audit/summary v1 contract is accepted on explicitly configured
 response:summary routes from authenticated callers through verified backend
@@ -12,9 +12,9 @@ before forwarding. Ordinary HTTP/cache access audit remains unchanged.
 
 csar.audit_summary_version=1 gates coordinator snapshots; upgrade Router and
 Coordinator readers before summary policy publication. Existing capture protobuf
-strings carry the mode; no new wire field or storage schema. The old MCP v1
-receiver is retained temporarily for the coordinated producer migration and must
-be removed once all producers use the common header. No runtime is deployed by
+strings carry the mode; no new wire field or storage schema. The old MCP decoder and hardcoded route handling are removed after the
+coordinated producer migration. The retired private header is still stripped
+unconditionally for privacy. No runtime is deployed by
 this source change. See Core audit/summary/README.md for the common contract.
 
 ## Fresh session validation for protected report releases
@@ -53,21 +53,11 @@ empty or unsupported payloads cannot become an implicit required_scope. Publish
 receiver upgrades before activating alternative-bearing policy. No actual config,
 issuer endpoint, credential, hosted CI or production activation is changed.
 
-## Safe hosted MCP call audit — source only
+## Historical private MCP audit
 
-For authenticated POST /seller-mcp/rpc over verified backend mTLS, the proxy
-observes and strips the receiver's private X-Aurum-MCP-Audit header, then the
-router validates its bounded version-1 wire summary into metadata.mcp. Method,
-outcome, protocol versions and safe reason/codes use a strict vocabulary. Tool
-names accept bounded MCP identifiers attested by receiver SDK dispatch, with
-known active request secrets rejected; future registered tools need no Router
-or Audit allowlist release. The receiver never attests unknown caller names;
-caller headers, foreign routes, unknown fields, transport failures and mismatched
-HTTP outcomes cannot supply this metadata. Generic RPC body/query capture is
-suppressed on this route, including reflected error text. Existing HTTP audit
-modes/explicit response-off remain authoritative. Install Router before the
-compatible hosted receiver; old receivers remain usable without MCP details.
-No config, credentials, schema or production activation change.
+The former X-Aurum-MCP-Audit decoder and route/tool vocabulary are retired.
+Historical metadata.mcp rows remain readable; new summaries use the common
+metadata.operation contract. Do not reconstruct unknown historical tool names.
 
 ## Exact public OAuth registration schema — source only
 

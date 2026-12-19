@@ -153,7 +153,7 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 		responseCapture = *rt.auditCapture
 	}
 	captureResponse := rt.auditMode.IsActive() && responseCapture.Response != "off"
-	captureBody := rt.auditCapture != nil && rt.auditCapture.CaptureRequestEnabled() && methodMayHaveBody(rt.method) && !isMCPAuditRoute(rt) && !summaryAuditRoute(rt)
+	captureBody := rt.auditCapture != nil && rt.auditCapture.CaptureRequestEnabled() && methodMayHaveBody(rt.method) && !summaryAuditRoute(rt)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		// Preflights have always returned before the audited upstream pipeline.
@@ -173,24 +173,14 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 			state.upstreamStatus = status
 			// Summary-only upstream errors can reflect arbitrary input. Preserve
 			// fixed router diagnostics without copying upstream bodies.
-			if isMCPAuditRoute(rt) || summaryAuditRoute(rt) {
+			if summaryAuditRoute(rt) {
 				rec.capture = captureResponse && status == 0
 			}
 		}))
-		var mcpMetadata *mcpAuditMetadata
 		var operationSummary *summary.Summary
-		legacySummary := captureResponse && trustedMCPAuditRoute(rt)
-		genericSummary := captureResponse && trustedSummaryAuditRoute(rt)
-		if legacySummary || genericSummary {
+		if captureResponse && trustedSummaryAuditRoute(rt) {
 			req = req.WithContext(proxy.WithResponseHeadersObserver(req.Context(), func(headers http.Header) {
-				operationSummary, mcpMetadata = nil, nil
-				if genericSummary {
-					operationSummary, _ = summary.Decode(headers, state.upstreamStatus, state.secrets...)
-				}
-				// Temporary old-producer compatibility during the coordinated migration.
-				if operationSummary == nil && legacySummary {
-					mcpMetadata = readMCPAuditMetadata(headers, state.upstreamStatus)
-				}
+				operationSummary, _ = summary.Decode(headers, state.upstreamStatus, state.secrets...)
 			}))
 		}
 		auditSecrets(req, state)
@@ -252,9 +242,6 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 			"route":       rt.routeKey,
 			"audit_mode":  string(rt.auditMode),
 		}
-		if mcpMetadata != nil && state.verified && state.identity.Subject != "" && state.identity.CredentialID != "" && state.upstream && !state.transportFailure && state.upstreamStatus == rec.statusCode {
-			metaMap["mcp"] = mcpMetadata
-		}
 		if operationSummary != nil {
 			metaMap["operation"] = operationSummary
 		}
@@ -274,7 +261,7 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 				metaMap["request_content_type"] = contentType
 			}
 		}
-		if state.verified && !isMCPAuditRoute(rt) && !summaryAuditRoute(rt) && rt.auditCapture != nil && rt.auditCapture.IncludeQueryEnabled() {
+		if state.verified && !summaryAuditRoute(rt) && rt.auditCapture != nil && rt.auditCapture.IncludeQueryEnabled() {
 			if queryMeta := captureQueryParams(req, rt.auditCapture); len(queryMeta) > 0 {
 				metaMap["query"] = queryMeta
 			}
@@ -305,9 +292,6 @@ func (r *Router) wrapUpstreamWithAudit(rt *route, next http.Handler) http.Handle
 			}
 			if !rec.capture {
 				diag.OmissionReason = "streaming"
-				if isMCPAuditRoute(rt) {
-					diag.OmissionReason = "mcp_summary_only"
-				}
 				if summaryAuditRoute(rt) {
 					diag.OmissionReason = "operation_summary_only"
 				}
