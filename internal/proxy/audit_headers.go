@@ -10,7 +10,7 @@ import (
 
 // Always strip private metadata, independently of audit policy and producer trust.
 func stripAuditHeaders(headers http.Header) {
-	for _, name := range []string{summary.Header, MCPAuditHeader} {
+	for _, name := range []string{summary.Header, retiredAuditHeader} {
 		headers.Del(name)
 		headers.Del(http.TrailerPrefix + name)
 	}
@@ -18,7 +18,7 @@ func stripAuditHeaders(headers http.Header) {
 	for _, line := range headers.Values("Trailer") {
 		for _, name := range strings.Split(line, ",") {
 			name = strings.TrimSpace(name)
-			if name != "" && !strings.EqualFold(name, summary.Header) && !strings.EqualFold(name, MCPAuditHeader) {
+			if name != "" && !strings.EqualFold(name, summary.Header) && !strings.EqualFold(name, retiredAuditHeader) {
 				names = append(names, name)
 			}
 		}
