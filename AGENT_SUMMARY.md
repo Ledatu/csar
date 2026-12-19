@@ -434,12 +434,10 @@ and internal admin surfaces.
 
 ## Authn session schema validation
 
-Personal-token auth validation transports `introspection_endpoint`,
-`introspection_tls`, `required_scope`, and `seller_path_param` through the
-coordinator snapshot protobuf. Deploy matching coordinators and routers before
-relying on these policies: older senders omit the fields and older readers
-discard them. Regression coverage serializes a resolved named policy through
-the actual protobuf snapshot and reconstructs the router configuration.
+Direct API credentials use per-request access-resource-v2 introspection with
+a configured profile, namespace, audience and resource path. The retired token
+mode is rejected. Snapshot field 20 and its previous name remain reserved.
+Roll out compatible policies before upgrading coordinators and routers.
 
 The core dependency includes `legacy_users_sync.lock_database_dsn`, required for
 enabled PostgreSQL sync apply. Release this matching csar-helper before publishing

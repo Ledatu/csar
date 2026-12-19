@@ -6,7 +6,6 @@ import (
 	"reflect"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/ledatu/csar-core/authntokens"
 	"github.com/ledatu/csar-core/gatewayctx"
@@ -41,20 +40,16 @@ func (c *Config) validateAuthValidate(a *AuthValidateConfig, path, method string
 		if a.CookieName == "" {
 			return fmt.Errorf("path %s method %s: x-csar-authn-validate.cookie_name is required for session mode", path, method)
 		}
-	case "token", authntokens.GrantExchange, authntokens.GrantDiscovery, authntokens.GrantResource, authntokens.GrantExchangeV2, authntokens.GrantDiscoveryV2, authntokens.GrantResourceV2, authntokens.AccessResourceV2:
-		if authntokens.IsDelegation(a.Mode) || authntokens.IsDelegationV2(a.Mode) {
-			if len(a.Audiences) != 1 || strings.TrimSpace(a.Audiences[0]) == "" || a.SellerPathParam != "" {
-				return fmt.Errorf("path %s method %s: delegation requires one audience and forbids seller_path_param", path, method)
-			}
-			if (a.Mode == authntokens.GrantResource || a.Mode == authntokens.GrantResourceV2 || a.Mode == authntokens.AccessResourceV2) != (a.ResourcePathParam != "") ||
-				(a.ResourcePathParam != "" && !strings.Contains(path, "{"+a.ResourcePathParam+"}")) {
-				return fmt.Errorf("path %s method %s: grant-resource requires a matched resource_path_param", path, method)
-			}
-		} else if a.ResourcePathParam != "" {
-			return fmt.Errorf("resource_path_param requires grant-resource")
+	case authntokens.GrantExchange, authntokens.GrantDiscovery, authntokens.GrantResource, authntokens.GrantExchangeV2, authntokens.GrantDiscoveryV2, authntokens.GrantResourceV2, authntokens.AccessResourceV2:
+		if len(a.Audiences) != 1 || strings.TrimSpace(a.Audiences[0]) == "" {
+			return fmt.Errorf("path %s method %s: delegation requires one audience", path, method)
+		}
+		if (a.Mode == authntokens.GrantResource || a.Mode == authntokens.GrantResourceV2 || a.Mode == authntokens.AccessResourceV2) != (a.ResourcePathParam != "") ||
+			(a.ResourcePathParam != "" && !strings.Contains(path, "{"+a.ResourcePathParam+"}")) {
+			return fmt.Errorf("path %s method %s: grant-resource requires a matched resource_path_param", path, method)
 		}
 		if len(a.IssueTokens) > 0 || a.CookieName != "" || a.HeaderName != "" || (a.TokenPrefix != "" && (a.Mode != authntokens.AccessResourceV2 || !authntokens.ValidImportPrefix(a.TokenPrefix))) {
-			return fmt.Errorf("path %s method %s: token mode cannot use session or JWT header options", path, method)
+			return fmt.Errorf("path %s method %s: grant validation cannot use session or JWT header options", path, method)
 		}
 		if !strings.HasPrefix(a.IntrospectionEndpoint, "https://") {
 			return fmt.Errorf("path %s method %s: token introspection_endpoint must use https", path, method)
@@ -66,17 +61,14 @@ func (c *Config) validateAuthValidate(a *AuthValidateConfig, path, method string
 		if !ok {
 			return fmt.Errorf("path %s method %s: token introspection_tls policy not found", path, method)
 		}
-		if a.Mode != "token" && (policy.CertFile == "" || policy.KeyFile == "" || policy.InsecureSkipVerify) {
+		if policy.CertFile == "" || policy.KeyFile == "" || policy.InsecureSkipVerify {
 			return fmt.Errorf("path %s method %s: %s introspection requires verified mutual TLS", path, method, a.Mode)
 		}
 		if a.RequiredScope == "" && a.AccountScopeAnyOf == nil {
 			return fmt.Errorf("path %s method %s: token required_scope is required", path, method)
 		}
-		if a.Mode != "token" && a.CacheTTL.Duration != 0 {
+		if a.CacheTTL.Duration != 0 {
 			return fmt.Errorf("path %s method %s: %s credentials require per-request introspection", path, method, a.Mode)
-		}
-		if a.CacheTTL.Duration > 30*time.Second {
-			return fmt.Errorf("path %s method %s: token cache_ttl exceeds 30s", path, method)
 		}
 	case "", "jwt":
 		if len(a.IssueTokens) > 0 {
@@ -173,7 +165,7 @@ func (a AuthValidateConfig) CredentialSource() (string, error) {
 		return "", fmt.Errorf("grant exchange requires a dedicated route")
 	case authntokens.GrantDiscovery, authntokens.GrantResource, authntokens.GrantDiscoveryV2, authntokens.GrantResourceV2:
 		return "header:" + gatewayctx.HeaderCsarAuthorization, nil
-	case "token", authntokens.AccessResourceV2:
+	case authntokens.AccessResourceV2:
 		return "header:Authorization", nil
 	case "", "jwt":
 		if a.CookieName != "" {
@@ -242,7 +234,7 @@ func (a *AuthValidateConfig) ValidateDelegationV2(path string) error {
 		}
 		return nil
 	}
-	if !authntokens.ValidProfileID(a.CredentialProfile) || !authntokens.ValidNamespace(a.ResourceNamespace) || len(a.Audiences) != 1 || !authntokens.ValidAudience(a.Audiences[0]) || (a.AccountScopeAnyOf == nil && !authntokens.ValidScope(a.RequiredScope)) || a.SellerPathParam != "" || a.CacheTTL.Duration != 0 {
+	if !authntokens.ValidProfileID(a.CredentialProfile) || !authntokens.ValidNamespace(a.ResourceNamespace) || len(a.Audiences) != 1 || !authntokens.ValidAudience(a.Audiences[0]) || (a.AccountScopeAnyOf == nil && !authntokens.ValidScope(a.RequiredScope)) || a.CacheTTL.Duration != 0 {
 		return fmt.Errorf("invalid required v2 delegation bindings")
 	}
 	resource := a.Mode == authntokens.GrantResourceV2 || a.Mode == authntokens.AccessResourceV2

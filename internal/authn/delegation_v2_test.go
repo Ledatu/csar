@@ -121,6 +121,9 @@ func TestImportedAccessPreservesUnclassifiedCaller(t *testing.T) {
 			return
 		}
 		out := authntokens.DelegationResultV2{Version: 2, Active: true, Purpose: in.Purpose, ProfileID: in.ProfileID, ProfileRevision: 1, Audience: in.Audience, Scope: in.Scope, Namespace: in.Namespace, Resource: in.Resource, AuthorizedScope: &authntokens.ScopeRef{Type: "tenant", ID: "workspace:north"}, Identity: &caller.Identity{Version: 1, CallerKind: caller.Unknown, OwnerSubject: "owner", EffectiveSubject: "owner", CredentialID: "grant", CredentialKind: caller.APIKey, Assurance: caller.Legacy}, ExpiresAt: time.Now().Add(time.Minute)}
+		if calls > 1 {
+			out = authntokens.DelegationResultV2{Version: 2, Active: false}
+		}
 		if err := json.NewEncoder(w).Encode(out); err != nil {
 			t.Error(err)
 		}
@@ -134,17 +137,17 @@ func TestImportedAccessPreservesUnclassifiedCaller(t *testing.T) {
 		}
 		w.WriteHeader(204)
 	}))
-	for _, raw := range []string{"prior_sample", "native", "prior_"} {
+	for i, raw := range []string{"prior_sample", "native", "prior_", "prior_sample"} {
 		r := httptest.NewRequest("GET", "/workspaces/north", nil)
 		r = r.WithContext(authzmw.WithPathVars(r.Context(), map[string]string{"workspace": "north"}))
 		r.Header.Set("Authorization", "Bearer "+raw)
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
-		if (w.Code == 204) != (raw == "prior_sample") {
+		if (w.Code == 204) != (i == 0) || i == 3 && w.Code != 401 {
 			t.Fatal(w.Code)
 		}
 	}
-	if calls != 1 {
+	if calls != 2 {
 		t.Fatal("incorrect number of issuer calls", calls)
 	}
 }

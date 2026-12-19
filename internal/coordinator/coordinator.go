@@ -1080,7 +1080,6 @@ func authValidateToProto(a *config.AuthValidateConfig) *csarv1.AuthValidateConfi
 		RequiredScope:         a.RequiredScope,
 		AccountScopeAnyOf:     accountScopeAnyOfToProto(a.AccountScopeAnyOf),
 		CredentialProfile:     a.CredentialProfile, ResourceNamespace: a.ResourceNamespace,
-		SellerPathParam:   a.SellerPathParam,
 		ResourcePathParam: a.ResourcePathParam,
 		ForwardHeaders:    a.ForwardHeaders,
 		Issuer:            a.Issuer,

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ledatu/csar-core/authntokens"
+	"github.com/ledatu/csar-core/caller"
 	"github.com/ledatu/csar-core/gatewayctx"
 	"github.com/ledatu/csar/pkg/middleware/authzmw"
 )
@@ -32,13 +34,15 @@ func TestSelectionWithRealValidatorsAndAudienceAlternatives(t *testing.T) {
 			}
 			w.Header().Set(gatewayctx.HeaderSubject, "user:browser")
 		case "/introspect":
-			var body struct {
-				Token string `json:"token"`
+			var in authntokens.DelegationRequestV2
+			if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Resource == nil {
+				t.Error("missing access request")
+				return
 			}
-			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-				t.Error(err)
-			}
-			if err := json.NewEncoder(w).Encode(tokenResult{Active: body.Token == "aurum_pat_valid", Subject: "user:key", CredentialID: "key", SellerID: "seller", Scopes: []string{"adverts:read"}, ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
+			out := authntokens.DelegationResultV2{Version: 2, Active: true, Purpose: in.Purpose, ProfileID: in.ProfileID, ProfileRevision: 1, Audience: in.Audience, Scope: in.Scope, Namespace: in.Namespace, Resource: in.Resource, AuthorizedScope: &authntokens.ScopeRef{Type: "tenant", ID: "workspace:north"}, Identity: &caller.Identity{Version: 1, CallerKind: caller.Unknown, OwnerSubject: "owner", EffectiveSubject: "owner", CredentialID: "grant", CredentialKind: caller.APIKey, Assurance: caller.Legacy}, ExpiresAt: time.Now().Add(time.Minute)}
+			out.Active = in.Token == "prior_valid"
+			out.Resource = &authntokens.ResourceRef{Namespace: "workspace", ID: "north"}
+			if err := json.NewEncoder(w).Encode(out); err != nil {
 				t.Error(err)
 			}
 		default:
@@ -57,7 +61,7 @@ func TestSelectionWithRealValidatorsAndAudienceAlternatives(t *testing.T) {
 			return sv.Wrap(SessionConfig{Endpoint: server.URL + "/session", CookieName: "csar_session", ForwardHeaders: []string{gatewayctx.HeaderSubject}}, next)
 		}},
 		{"header:Authorization", func(next http.Handler) http.Handler {
-			return tv.Wrap(TokenConfig{Endpoint: server.URL + "/introspect", RequiredScope: "adverts:read"}, next)
+			return tv.Wrap(TokenConfig{Mode: authntokens.AccessResourceV2, ImportedPrefix: "prior_", Endpoint: server.URL + "/introspect", CredentialProfile: "facts", ResourceNamespace: "workspace", ResourcePathParam: "workspace", RequiredScope: "facts:read", Audiences: []string{"https://facts.test"}}, next)
 		}},
 	}
 	token := func(aud, issuer string, expiry time.Time) string {
@@ -67,16 +71,16 @@ func TestSelectionWithRealValidatorsAndAudienceAlternatives(t *testing.T) {
 		name, header, value, subject, seller string
 		want                                 int
 	}{
-		{"service", "X-Csar-Authorization", "Bearer " + token("reader", "issuer", time.Now().Add(time.Hour)), "svc:reader", "seller", 204},
-		{"legacy service audience", "X-Csar-Authorization", "Bearer " + token("legacy-reader", "issuer", time.Now().Add(time.Hour)), "svc:reader", "seller", 204},
-		{"wrong audience", "X-Csar-Authorization", "Bearer " + token("other", "issuer", time.Now().Add(time.Hour)), "", "seller", 401},
-		{"wrong issuer", "X-Csar-Authorization", "Bearer " + token("reader", "other", time.Now().Add(time.Hour)), "", "seller", 401},
-		{"expired service", "X-Csar-Authorization", "Bearer " + token("reader", "issuer", time.Now().Add(-time.Hour)), "", "seller", 401},
-		{"session", "Cookie", "csar_session=valid", "user:browser", "seller", 204},
-		{"invalid session", "Cookie", "csar_session=invalid", "", "seller", 401},
-		{"key", "Authorization", "Bearer aurum_pat_valid", "user:key", "seller", 204},
-		{"wrong cabinet key", "Authorization", "Bearer aurum_pat_valid", "", "other", 403},
-		{"invalid key", "Authorization", "Bearer aurum_pat_invalid", "", "seller", 401},
+		{"service", "X-Csar-Authorization", "Bearer " + token("reader", "issuer", time.Now().Add(time.Hour)), "svc:reader", "north", 204},
+		{"legacy service audience", "X-Csar-Authorization", "Bearer " + token("legacy-reader", "issuer", time.Now().Add(time.Hour)), "svc:reader", "north", 204},
+		{"wrong audience", "X-Csar-Authorization", "Bearer " + token("other", "issuer", time.Now().Add(time.Hour)), "", "north", 401},
+		{"wrong issuer", "X-Csar-Authorization", "Bearer " + token("reader", "other", time.Now().Add(time.Hour)), "", "north", 401},
+		{"expired service", "X-Csar-Authorization", "Bearer " + token("reader", "issuer", time.Now().Add(-time.Hour)), "", "north", 401},
+		{"session", "Cookie", "csar_session=valid", "user:browser", "north", 204},
+		{"invalid session", "Cookie", "csar_session=invalid", "", "north", 401},
+		{"key", "Authorization", "Bearer prior_valid", "owner", "north", 204},
+		{"wrong cabinet key", "Authorization", "Bearer prior_valid", "", "other", 403},
+		{"invalid key", "Authorization", "Bearer prior_invalid", "", "north", 401},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -90,7 +94,7 @@ func TestSelectionWithRealValidatorsAndAudienceAlternatives(t *testing.T) {
 			})
 			req := httptest.NewRequest("GET", "/", nil)
 			req.Header.Set(tc.header, tc.value)
-			req = req.WithContext(authzmw.WithPathVars(req.Context(), map[string]string{"seller_id": tc.seller}))
+			req = req.WithContext(authzmw.WithPathVars(req.Context(), map[string]string{"workspace": tc.seller}))
 			w := httptest.NewRecorder()
 			Select(methods, next).ServeHTTP(w, req)
 			if w.Code != tc.want {

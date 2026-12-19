@@ -21,16 +21,15 @@ backend_tls_policies:
     key_file: /etc/csar/client-key.pem
 auth_validate_policies:
   personal-key:
-    mode: token
-    introspection_endpoint: https://authn:8081/auth/token/introspect
+    mode: grant-exchange
+    audiences: [projects]
+    introspection_endpoint: https://authn:8081/internal/credentials/introspect
     introspection_tls: token-mtls
     required_scope: adverts:read
-    seller_path_param: cabinet_id
-    cache_ttl: 15s
 paths:
   /v1/wildberries/{cabinet_id}/adverts/bidder-settings:
     get:
-      x-csar-backend: {target_url: "https://api:8080"}
+      x-csar-backend: {target_url: "https://api:8080", tls: token-mtls}
       x-csar-authn-validate: personal-key
 `))
 	if err != nil {

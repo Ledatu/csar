@@ -507,7 +507,6 @@ func protoToAuthValidateConfig(a *csarv1.AuthValidateConfigProto) *config.AuthVa
 		IntrospectionTLS:      a.GetIntrospectionTls(),
 		RequiredScope:         a.GetRequiredScope(),
 		CredentialProfile:     a.GetCredentialProfile(), ResourceNamespace: a.GetResourceNamespace(),
-		SellerPathParam:   a.GetSellerPathParam(),
 		ResourcePathParam: a.GetResourcePathParam(),
 		ForwardHeaders:    a.GetForwardHeaders(),
 		Issuer:            a.GetIssuer(),
