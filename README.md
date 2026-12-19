@@ -376,11 +376,14 @@ auth_validate_policies:
     cookie_name: csar_session
     forward_headers: [X-Gateway-Subject]
   personal-key:
-    mode: token
-    introspection_endpoint: https://auth.example.com/auth/token/introspect
+    mode: access-resource-v2
+    credential_profile: documents
+    resource_namespace: workspace
+    audiences: [https://api.example.com]
+    introspection_endpoint: https://auth.example.com/internal/credentials/v2/introspect
     introspection_tls: authn-mtls # configured backend_tls_policies entry
-    required_scope: adverts:read
-    seller_path_param: seller_id
+    required_scope: documents:read
+    resource_path_param: workspace_id
   service:
     mode: jwt
     jwks_url: https://auth.example.com/.well-known/jwks.json
@@ -392,7 +395,7 @@ auth_validate_policies:
     methods: [browser, personal-key, service]
 ```
 
-Reference `owner-read` from `x-csar-authn-validate`. Configure **2–3 terminal
+Use a path containing `{workspace_id}` and configure `x-csar-authz` for the resource. Reference `owner-read` from `x-csar-authn-validate`. Configure **2–3 terminal
 methods with distinct credential locations**: a named cookie, `Authorization`
 for personal keys, and `X-Csar-Authorization` by default for JWTs. Policy names
 or inline objects are accepted. Selectors cannot nest, carry validator options

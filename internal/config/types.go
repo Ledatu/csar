@@ -966,7 +966,7 @@ type AuthValidateConfig struct {
 	Use string `yaml:"use,omitempty" json:"use,omitempty"`
 
 	// Mode selects the validation strategy: "" or "jwt" (default) performs local
-	// JWT/JWKS validation; "session" or "token" make authn subrequests.
+	// JWT/JWKS validation; session and grant modes make authn subrequests.
 	// "select" chooses exactly one terminal method by credential presence.
 	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
 
@@ -1007,8 +1007,6 @@ type AuthValidateConfig struct {
 	ResourceNamespace           string  `yaml:"resource_namespace,omitempty" json:"resource_namespace,omitempty"`
 	// ResourcePathParam identifies the matched route parameter for grant-resource.
 	ResourcePathParam string `yaml:"resource_path_param,omitempty" json:"resource_path_param,omitempty"`
-	// SellerPathParam is the legacy seller protocol binding.
-	SellerPathParam string `yaml:"seller_path_param,omitempty" json:"seller_path_param,omitempty"`
 
 	// ForwardHeaders lists response headers to copy from the session
 	// validation response into the proxied request (session mode).

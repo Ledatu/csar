@@ -79,9 +79,6 @@ func (c *Config) resolveAuthValidate(input AuthValidateConfig, terminal bool) (A
 	if input.ResourcePathParam != "" {
 		merged.ResourcePathParam = input.ResourcePathParam
 	}
-	if input.SellerPathParam != "" {
-		merged.SellerPathParam = input.SellerPathParam
-	}
 	if len(input.ForwardHeaders) > 0 {
 		merged.ForwardHeaders = input.ForwardHeaders
 	}

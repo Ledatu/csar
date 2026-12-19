@@ -830,17 +830,14 @@ func (r *Router) setupToken(rt *route, fr config.FlatRoute, cfg *config.Config, 
 	rt.tokenValidator = validator
 	rt.tokenConfig = &authn.TokenConfig{
 		ImportedPrefix:    fr.Route.AuthValidate.TokenPrefix,
-		FreshValidation:   r.originReceivers[key] != "",
 		Mode:              fr.Route.AuthValidate.Mode,
 		Endpoint:          fr.Route.AuthValidate.IntrospectionEndpoint,
 		RequiredScope:     fr.Route.AuthValidate.RequiredScope,
 		AccountScopeAnyOf: append([]string(nil), fr.Route.AuthValidate.AccountScopeAnyOf...),
 		CredentialProfile: fr.Route.AuthValidate.CredentialProfile, ResourceNamespace: fr.Route.AuthValidate.ResourceNamespace,
-		SellerPathParam:   fr.Route.AuthValidate.SellerPathParam,
 		ResourcePathParam: fr.Route.AuthValidate.ResourcePathParam,
 		PlatformResource:  fr.Route.Authz != nil && fr.Route.Authz.ScopeType == "platform" && len(fr.Route.Authz.AnyOf) == 0,
 		Audiences:         fr.Route.AuthValidate.Audiences,
-		CacheTTL:          fr.Route.AuthValidate.CacheTTL.Duration,
 	}
 	return nil
 }

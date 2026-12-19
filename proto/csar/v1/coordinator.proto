@@ -322,7 +322,8 @@ message AuthValidateConfigProto {
   string introspection_endpoint = 17;
   string introspection_tls = 18;
   string required_scope = 19;
-  string seller_path_param = 20;
+  reserved 20;
+  reserved "seller_path_param";
   repeated AuthValidateConfigProto methods = 21;
   string resource_path_param = 22;
   string credential_profile = 23;
