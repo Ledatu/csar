@@ -829,6 +829,7 @@ func (r *Router) setupToken(rt *route, fr config.FlatRoute, cfg *config.Config, 
 	}
 	rt.tokenValidator = validator
 	rt.tokenConfig = &authn.TokenConfig{
+		ImportedPrefix:    fr.Route.AuthValidate.TokenPrefix,
 		FreshValidation:   r.originReceivers[key] != "",
 		Mode:              fr.Route.AuthValidate.Mode,
 		Endpoint:          fr.Route.AuthValidate.IntrospectionEndpoint,

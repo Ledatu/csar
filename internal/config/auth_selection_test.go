@@ -39,7 +39,7 @@ func TestLoadSelectionResolvesAndValidatesTerminalPolicies(t *testing.T) {
 
 func TestLoadSelectionRejectsInvalidMethods(t *testing.T) {
 	for _, replacement := range []string{
-		"methods: [browser]",
+		"methods: [service]",
 		"methods: [browser, service, browser, service]",
 		"methods: [browser, browser]",
 		"methods: [browser, missing]",
@@ -56,5 +56,15 @@ func TestLoadSelectionRejectsInvalidMethods(t *testing.T) {
 				t.Fatal("accepted invalid selector")
 			}
 		})
+	}
+}
+
+func TestExclusiveSessionSelection(t *testing.T) {
+	cfg, err := ParseBytes([]byte(strings.Replace(selectionYAML, "[browser, service]", "[browser]", 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := cfg.Paths["/catalog"]["get"].AuthValidate; a.Mode != "select" || len(a.Methods) != 1 || a.Methods[0].Mode != "session" {
+		t.Fatal("exclusive session lost")
 	}
 }

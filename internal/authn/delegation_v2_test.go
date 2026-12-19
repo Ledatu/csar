@@ -109,3 +109,42 @@ func TestDirectResourceUsesAuthorizationAndPreservesClassifiedSource(t *testing.
 		t.Fatal("wrong source reached issuer/backend", calls, called)
 	}
 }
+
+func TestImportedAccessPreservesUnclassifiedCaller(t *testing.T) {
+	calls := 0
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		var in authntokens.DelegationRequestV2
+		if json.NewDecoder(r.Body).Decode(&in) != nil || in.ImportedPrefix != "prior_" || in.Purpose != authntokens.AccessResource || in.Resource == nil || in.Resource.ID != "north" {
+			t.Error("wrong imported request")
+			w.WriteHeader(400)
+			return
+		}
+		out := authntokens.DelegationResultV2{Version: 2, Active: true, Purpose: in.Purpose, ProfileID: in.ProfileID, ProfileRevision: 1, Audience: in.Audience, Scope: in.Scope, Namespace: in.Namespace, Resource: in.Resource, AuthorizedScope: &authntokens.ScopeRef{Type: "tenant", ID: "workspace:north"}, Identity: &caller.Identity{Version: 1, CallerKind: caller.Unknown, OwnerSubject: "owner", EffectiveSubject: "owner", CredentialID: "grant", CredentialKind: caller.APIKey, Assurance: caller.Legacy}, ExpiresAt: time.Now().Add(time.Minute)}
+		if err := json.NewEncoder(w).Encode(out); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer server.Close()
+	v := NewTokenValidator(slog.New(slog.NewTextHandler(io.Discard, nil)), server.Client())
+	h := v.Wrap(TokenConfig{Mode: authntokens.AccessResourceV2, ImportedPrefix: "prior_", Endpoint: server.URL, CredentialProfile: "facts", ResourceNamespace: "workspace", ResourcePathParam: "workspace", RequiredScope: "facts:read", Audiences: []string{"https://facts.test"}}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		source, ok := SourceFromContext(r.Context())
+		if !ok || source.Account != nil || source.Caller.Assurance != caller.Legacy || source.Caller.CallerID != "" || r.Header.Get("Authorization") != "" {
+			t.Error("unexpected binding or leaked credential")
+		}
+		w.WriteHeader(204)
+	}))
+	for _, raw := range []string{"prior_sample", "native", "prior_"} {
+		r := httptest.NewRequest("GET", "/workspaces/north", nil)
+		r = r.WithContext(authzmw.WithPathVars(r.Context(), map[string]string{"workspace": "north"}))
+		r.Header.Set("Authorization", "Bearer "+raw)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if (w.Code == 204) != (raw == "prior_sample") {
+			t.Fatal(w.Code)
+		}
+	}
+	if calls != 1 {
+		t.Fatal("incorrect number of issuer calls", calls)
+	}
+}

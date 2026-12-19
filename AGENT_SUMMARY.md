@@ -511,3 +511,9 @@ The Authn helper uses Core's explicit profile-admission-compatible loader. Earli
 loaders still reject the policy. Publish/validate coordinated configs only with
 this pinned helper and matching Authn runtime; this source does not publish or
 activate any configuration. Router authentication/forwarding/JWT bridge are unchanged.
+
+## Direct import compatibility
+
+Access-resource-v2 can explicitly constrain token_prefix to imported access
+keys. No account or delegation authority is derived for imported resource reads.
+A select containing only a session continues to enforce exclusive credentials.
