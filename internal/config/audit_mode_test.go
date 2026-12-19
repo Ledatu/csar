@@ -105,7 +105,7 @@ func TestResolveAuditCapturePoliciesNoRedaction(t *testing.T) {
 }
 
 func TestResponseCapturePolicy(t *testing.T) {
-	for _, mode := range []string{"errors", "off", "invalid"} {
+	for _, mode := range []string{"errors", "off", "summary", "invalid"} {
 		cfg := &Config{AuditCapturePolicies: map[string]AuditCaptureConfig{"errors": {Response: mode, ResponseMaxBytes: 2048}}, Paths: map[string]PathConfig{"/test": {"get": {AuditCapture: &AuditCaptureConfig{Use: "errors"}}}}}
 		err := cfg.ResolveAuditCapturePolicies()
 		if mode == "invalid" {
@@ -162,5 +162,22 @@ func TestResponseCaptureInheritanceAndExplicitOff(t *testing.T) {
 	}
 	if cfg.Paths["/test"]["delete"].AuditCapture != nil {
 		t.Fatal("enabled capture implicitly")
+	}
+}
+
+func TestSummaryCaptureRejectsPayloadCapture(t *testing.T) {
+	yes := true
+	for _, capture := range []AuditCaptureConfig{
+		{Response: "summary", Request: &yes},
+		{Response: "summary", IncludeQuery: &yes},
+	} {
+		cfg := &Config{Paths: map[string]PathConfig{"/rpc": {"post": {AuditCapture: &capture}}}}
+		if cfg.ResolveAuditCapturePolicies() == nil {
+			t.Fatal("summary permits payload capture")
+		}
+	}
+	cfg := &Config{Audit: &AuditClientConfig{Capture: &AuditCaptureConfig{IncludeQuery: &yes}}, Paths: map[string]PathConfig{"/rpc": {"post": {AuditCapture: &AuditCaptureConfig{Response: "summary"}}}}}
+	if cfg.ResolveAuditCapturePolicies() == nil {
+		t.Fatal("inherited query capture permitted")
 	}
 }

@@ -417,6 +417,9 @@ func (c *Coordinator) sendFullConfigSnapshot(stream csarv1.CoordinatorService_Su
 		if routes[i].Route.AuditRelease && metadata[config.AuditReleaseCapability] != "1" {
 			return status.Error(codes.FailedPrecondition, "router does not support audit release policies")
 		}
+		if capture := routes[i].Route.AuditCapture; capture != nil && capture.Response == "summary" && metadata[config.AuditSummaryCapability] != "1" {
+			return status.Error(codes.FailedPrecondition, "router does not support operation audit summaries")
+		}
 		if routes[i].Route.ResponseCompression != nil && metadata[config.ResponseCompressionCapability] != "1" {
 			return status.Error(codes.FailedPrecondition, "router does not support response compression policies")
 		}
