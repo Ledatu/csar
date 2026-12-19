@@ -24,7 +24,7 @@ func (v *TokenValidator) wrapGrantV2(cfg TokenConfig, next http.Handler) http.Ha
 			rejectGrant(w, 401)
 			return
 		}
-		in := authntokens.DelegationRequestV2{Version: 2, Token: raw, Purpose: purpose, ProfileID: cfg.CredentialProfile, Audience: cfg.Audiences[0], Scope: cfg.RequiredScope, Namespace: cfg.ResourceNamespace}
+		in := authntokens.DelegationRequestV2{Version: 2, ImportedPrefix: cfg.ImportedPrefix, Token: raw, Purpose: purpose, ProfileID: cfg.CredentialProfile, Audience: cfg.Audiences[0], Scope: cfg.RequiredScope, Namespace: cfg.ResourceNamespace}
 		if purpose == authntokens.GrantResource || purpose == authntokens.AccessResource {
 			in.Resource = &authntokens.ResourceRef{Namespace: cfg.ResourceNamespace, ID: authzmw.PathVarsFromContext(r.Context())[cfg.ResourcePathParam]}
 		}
@@ -73,7 +73,10 @@ func (v *TokenValidator) wrapGrantV2(cfg TokenConfig, next http.Handler) http.Ha
 			rejectGrant(w, 403)
 			return
 		}
-		forwarded := withAccountSource(r, out.Identity, out.ExpiresAt, &authntokens.AccountBinding{Kind: "credential", ProfileID: out.ProfileID, ProfileRevision: out.ProfileRevision, Audience: out.Audience})
+		forwarded := withSource(r, out.Identity, out.ExpiresAt)
+		if in.ImportedPrefix == "" {
+			forwarded = withAccountSource(r, out.Identity, out.ExpiresAt, &authntokens.AccountBinding{Kind: "credential", ProfileID: out.ProfileID, ProfileRevision: out.ProfileRevision, Audience: out.Audience})
+		}
 		if out.AuthorizedScope != nil {
 			forwarded = forwarded.WithContext(authzmw.WithRequiredScope(forwarded.Context(), out.Identity.EffectiveSubject, *out.AuthorizedScope))
 		}

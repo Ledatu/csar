@@ -27,6 +27,7 @@ const defaultTokenCacheTTL = 15 * time.Second
 const maxTokenCacheEntries = 10000
 
 type TokenConfig struct {
+	ImportedPrefix    string
 	Mode              string
 	Endpoint          string
 	CredentialProfile string

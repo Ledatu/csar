@@ -53,7 +53,7 @@ func (c *Config) validateAuthValidate(a *AuthValidateConfig, path, method string
 		} else if a.ResourcePathParam != "" {
 			return fmt.Errorf("resource_path_param requires grant-resource")
 		}
-		if len(a.IssueTokens) > 0 || a.CookieName != "" || a.HeaderName != "" || a.TokenPrefix != "" {
+		if len(a.IssueTokens) > 0 || a.CookieName != "" || a.HeaderName != "" || (a.TokenPrefix != "" && (a.Mode != authntokens.AccessResourceV2 || !authntokens.ValidImportPrefix(a.TokenPrefix))) {
 			return fmt.Errorf("path %s method %s: token mode cannot use session or JWT header options", path, method)
 		}
 		if !strings.HasPrefix(a.IntrospectionEndpoint, "https://") {
@@ -136,8 +136,9 @@ func (a *AuthValidateConfig) ValidateSelection() error {
 	if !reflect.ValueOf(options).IsZero() {
 		return fmt.Errorf("authentication select may only contain methods")
 	}
-	if len(a.Methods) < 2 || len(a.Methods) > 3 {
-		return fmt.Errorf("authentication select requires 2..3 methods")
+	// A single session keeps the exclusive-source guard when retiring a bearer method.
+	if len(a.Methods) == 0 || len(a.Methods) > 3 || len(a.Methods) == 1 && a.Methods[0].Mode != "session" {
+		return fmt.Errorf("authentication select requires a single session or 2..3 methods")
 	}
 	sources := make(map[string]bool, len(a.Methods))
 	for i := range a.Methods {
