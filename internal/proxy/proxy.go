@@ -260,7 +260,7 @@ func New(targetURL string, opts ...Option) (*ReverseProxy, error) {
 
 // ServeHTTP forwards the request to the upstream target.
 func (rp *ReverseProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	defer stripAuditHeaders(w.Header())
+	defer stripReservedHeaders(w.Header())
 	for _, key := range protocolHeaderKeys {
 		if value, ok := r.Context().Value(key).(string); ok && value != "" {
 			w.Header().Del(key.name)
@@ -277,10 +277,10 @@ func (rp *ReverseProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 //   - "append": incoming request path is appended to the target base path.
 //     Use when target_url is a base prefix (e.g. "https://api.example.com/v2").
 func (rp *ReverseProxy) director(req *http.Request) {
-	stripAuditHeaders(req.Header)
-	stripAuditHeaders(req.Trailer)
+	stripReservedHeaders(req.Header)
+	stripReservedHeaders(req.Trailer)
 	if req.Body != nil && req.Body != http.NoBody {
-		req.Body = &auditTrailerBody{ReadCloser: req.Body, strip: func() { stripAuditHeaders(req.Trailer) }}
+		req.Body = &auditTrailerBody{ReadCloser: req.Body, strip: func() { stripReservedHeaders(req.Trailer) }}
 	}
 	req.URL.Scheme = rp.target.Scheme
 	req.URL.Host = rp.target.Host
@@ -326,11 +326,11 @@ func joinPaths(base, reqPath string) string {
 func (rp *ReverseProxy) modifyResponse(resp *http.Response) error {
 	observeResponse(resp.Request.Context(), resp.StatusCode)
 	observeResponseHeaders(resp.Request.Context(), resp.Header)
-	stripAuditHeaders(resp.Header)
-	stripAuditHeaders(resp.Trailer)
+	stripReservedHeaders(resp.Header)
+	stripReservedHeaders(resp.Trailer)
 	// Preserve the ReadWriteCloser required for HTTP upgrades.
 	if resp.Body != nil && resp.StatusCode != http.StatusSwitchingProtocols {
-		resp.Body = &auditTrailerBody{ReadCloser: resp.Body, strip: func() { stripAuditHeaders(resp.Trailer) }}
+		resp.Body = &auditTrailerBody{ReadCloser: resp.Body, strip: func() { stripReservedHeaders(resp.Trailer) }}
 	}
 	ctx := resp.Request.Context()
 	if ShouldStripUpstreamCORS(ctx) {

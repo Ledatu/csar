@@ -515,3 +515,11 @@ activate any configuration. Router authentication/forwarding/JWT bridge are unch
 Access-resource-v2 can explicitly constrain token_prefix to imported access
 keys. No account or delegation authority is derived for imported resource reads.
 A select containing only a session continues to enforce exclusive credentials.
+
+## Router dispatch evidence
+
+X-CSAR-Dispatch is reserved at the proxy boundary, including trailers.
+Only an admission throttle that returns before calling the proxy sets
+not-dispatched with the existing throttled envelope. A mapped upstream 429
+never sets this header. Install the entire router fleet before enabling
+clients to use the signal for side-effecting operation recovery.

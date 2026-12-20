@@ -372,6 +372,7 @@ func (r *Router) servePipeline(w http.ResponseWriter, req *http.Request, rt *rou
 				"error", err,
 			)
 			retryAfterSec := globalT.EstimateRetryAfter()
+			w.Header().Set(apierror.DispatchHeader, apierror.NotDispatched)
 			w.Header().Set("X-CSAR-Status", "throttled")
 			w.Header().Set("Retry-After", strconv.Itoa(retryAfterSec))
 			w.Header().Set("X-CSAR-Wait-MS", strconv.Itoa(retryAfterSec*1000))
@@ -464,6 +465,7 @@ func (r *Router) servePipeline(w http.ResponseWriter, req *http.Request, rt *rou
 				if retryAfter < 1 {
 					retryAfter = 1
 				}
+				w.Header().Set(apierror.DispatchHeader, apierror.NotDispatched)
 				w.Header().Set("X-CSAR-Status", "throttled")
 				w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 				w.Header().Set("X-CSAR-Wait-MS", strconv.FormatInt(retryAfterMS, 10))

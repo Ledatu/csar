@@ -11,6 +11,8 @@ type Response = core.Response
 
 // Re-export error codes.
 const (
+	DispatchHeader        = core.DispatchHeader
+	NotDispatched         = core.NotDispatched
 	CodeRouteNotFound     = core.CodeRouteNotFound
 	CodeAccessDenied      = core.CodeAccessDenied
 	CodeAuthFailed        = core.CodeAuthFailed

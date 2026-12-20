@@ -17,11 +17,11 @@ func TestPrivateAuditHeadersAndLateTrailersNeverForwarded(t *testing.T) {
 				if _, err := io.ReadAll(r.Body); err != nil {
 					t.Error(err)
 				}
-				for _, h := range []string{summary.Header, retiredAuditHeader} {
+				for _, h := range []string{summary.Header, retiredAuditHeader, "X-CSAR-Dispatch"} {
 					if r.Header.Get(h) != "" || r.Trailer.Get(h) != "" {
 						t.Error("caller private header/trailer forwarded")
 					}
-					w.Header().Set(h, "private-canary")
+					w.Header().Set(h, "not-dispatched")
 					if announced {
 						w.Header().Add("Trailer", h)
 					}
@@ -29,11 +29,11 @@ func TestPrivateAuditHeadersAndLateTrailersNeverForwarded(t *testing.T) {
 				w.Header().Add("Trailer", "Public-Checksum")
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = io.WriteString(w, `{"ok":true}`)
-				for _, h := range []string{summary.Header, retiredAuditHeader} {
+				for _, h := range []string{summary.Header, retiredAuditHeader, "X-CSAR-Dispatch"} {
 					if announced {
-						w.Header().Set(h, "private-canary")
+						w.Header().Set(h, "not-dispatched")
 					} else {
-						w.Header().Set(http.TrailerPrefix+h, "private-canary")
+						w.Header().Set(http.TrailerPrefix+h, "not-dispatched")
 					}
 				}
 				w.Header().Set("Public-Checksum", "retained")
@@ -50,9 +50,9 @@ func TestPrivateAuditHeadersAndLateTrailersNeverForwarded(t *testing.T) {
 				t.Fatal(err)
 			}
 			req.Trailer = http.Header{}
-			for _, h := range []string{summary.Header, retiredAuditHeader} {
-				req.Header.Set(h, "private-canary")
-				req.Trailer.Set(h, "private-canary")
+			for _, h := range []string{summary.Header, retiredAuditHeader, "X-CSAR-Dispatch"} {
+				req.Header.Set(h, "not-dispatched")
+				req.Trailer.Set(h, "not-dispatched")
 			}
 			resp, err := gateway.Client().Do(req)
 			if err != nil {
@@ -63,7 +63,7 @@ func TestPrivateAuditHeadersAndLateTrailersNeverForwarded(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, h := range []string{summary.Header, retiredAuditHeader} {
+			for _, h := range []string{summary.Header, retiredAuditHeader, "X-CSAR-Dispatch"} {
 				if resp.Header.Get(h) != "" || resp.Trailer.Get(h) != "" {
 					t.Fatal("private header/trailer leaked")
 				}
