@@ -54,7 +54,7 @@ func TestRequestQuotaAcrossRouterAliasesAndReload(t *testing.T) {
 	}
 	w := call(build(), "/a/dd")
 	wait, err := strconv.ParseInt(w.Header().Get("X-CSAR-Wait-MS"), 10, 64)
-	if err != nil || wait != (24*time.Hour).Milliseconds() || w.Code != 503 || w.Header().Get("X-CSAR-Status") != "throttled" || calls.Load() != 2 {
+	if err != nil || wait != (24*time.Hour).Milliseconds() || w.Code != 503 || w.Header().Get("X-CSAR-Dispatch") != "not-dispatched" || w.Header().Get("X-CSAR-Status") != "throttled" || calls.Load() != 2 {
 		t.Fatal("quota not surfaced to worker", w.Code, w.Header(), calls.Load())
 	}
 	if w := call(second, "/b/other"); w.Code != 200 {
@@ -142,7 +142,7 @@ func TestClosedGlobalQuotaBlocksReportGenerationAcrossReplicas(t *testing.T) {
 		for _, cab := range []string{"dd", "other"} {
 			w := httptest.NewRecorder()
 			r.ServeHTTP(w, httptest.NewRequest("POST", "/reports/"+cab, nil))
-			if w.Code != 503 || w.Header().Get("X-CSAR-Status") != "throttled" || w.Header().Get("X-CSAR-Wait-MS") != "86400000" {
+			if w.Code != 503 || w.Header().Get("X-CSAR-Dispatch") != "not-dispatched" || w.Header().Get("X-CSAR-Status") != "throttled" || w.Header().Get("X-CSAR-Wait-MS") != "86400000" {
 				t.Fatal("unverified report budget did not fail closed", w.Code, w.Header())
 			}
 		}

@@ -5,20 +5,26 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/ledatu/csar-core/apierror"
 	"github.com/ledatu/csar-core/audit/summary"
 )
 
-// Always strip private metadata, independently of audit policy and producer trust.
-func stripAuditHeaders(headers http.Header) {
-	for _, name := range []string{summary.Header, retiredAuditHeader} {
-		headers.Del(name)
-		headers.Del(http.TrailerPrefix + name)
+// Keep private audit metadata and router-only dispatch proof out of
+// forwarded responses, request headers and late HTTP trailers.
+func reservedProxyHeader(name string) bool {
+	return strings.EqualFold(name, summary.Header) || strings.EqualFold(name, retiredAuditHeader) || strings.EqualFold(name, apierror.DispatchHeader)
+}
+func stripReservedHeaders(headers http.Header) {
+	for name := range headers {
+		if reservedProxyHeader(strings.TrimPrefix(name, http.TrailerPrefix)) {
+			delete(headers, name)
+		}
 	}
 	var names []string
 	for _, line := range headers.Values("Trailer") {
 		for _, name := range strings.Split(line, ",") {
 			name = strings.TrimSpace(name)
-			if name != "" && !strings.EqualFold(name, summary.Header) && !strings.EqualFold(name, retiredAuditHeader) {
+			if name != "" && !reservedProxyHeader(name) {
 				names = append(names, name)
 			}
 		}

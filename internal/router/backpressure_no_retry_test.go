@@ -18,7 +18,16 @@ func TestPolicyBackpressureNeverReplaysWhenRetriesDisabled(t *testing.T) {
 				upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 					hits.Add(1)
 					w.Header().Set("X-Ratelimit-Retry", "0.001")
+					w.Header().Set("X-CSAR-Dispatch", "not-dispatched")
+					if method == http.MethodPost {
+						w.Header().Add("Trailer", "X-CSAR-Dispatch")
+					}
 					w.WriteHeader(status)
+					if method == http.MethodPost {
+						w.Header().Set("X-CSAR-Dispatch", "not-dispatched")
+					} else {
+						w.Header().Set(http.TrailerPrefix+"X-CSAR-Dispatch", "not-dispatched")
+					}
 				}))
 				defer upstream.Close()
 				cfg, err := config.ParseBytes([]byte(fmt.Sprintf(`
@@ -54,6 +63,9 @@ paths:
 					if rec.Header().Get("X-CSAR-Status") != "throttled" {
 						t.Fatal("policy backpressure was not enabled")
 					}
+				}
+				if rec.Result().Header.Get("X-CSAR-Dispatch") != "" || rec.Result().Trailer.Get("X-CSAR-Dispatch") != "" {
+					t.Fatal("proxied response forged a pre-dispatch refusal")
 				}
 				if hits.Load() != 1 || rec.Code != wantStatus {
 					t.Fatalf("upstream hits=%d response=%d, want one attempt and status %d", hits.Load(), rec.Code, wantStatus)
