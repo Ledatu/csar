@@ -130,6 +130,8 @@ func StripUpstreamCORSHeaders(h http.Header) {
 
 // TLSConfig configures outbound TLS for the reverse proxy.
 type TLSConfig struct {
+	ServerName string
+
 	// InsecureSkipVerify disables certificate verification (dev only!).
 	InsecureSkipVerify bool
 
@@ -392,6 +394,7 @@ func buildClientTLSConfig(cfg *TLSConfig) (*tls.Config, error) {
 		return nil, nil
 	}
 	tlsCfg := &tls.Config{
+		ServerName:         cfg.ServerName,
 		InsecureSkipVerify: cfg.InsecureSkipVerify, // #nosec G402 -- Operator opt-out; prod validation rejects it when forbid_insecure_in_prod is enabled.
 	}
 

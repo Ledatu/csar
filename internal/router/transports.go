@@ -30,7 +30,13 @@ func (r *transportRegistry) forBackend(backend config.BackendConfig) (http.Round
 		return nil, "", fmt.Errorf("backend pool %q not found", poolName)
 	}
 
+	if err := backend.ValidateTLSServerName(); err != nil {
+		return nil, "", err
+	}
 	tlsCfg := proxyTLSConfig(backend.TLS)
+	if tlsCfg != nil {
+		tlsCfg.ServerName = backend.TLSServerName
+	}
 	key := transportKey(poolName, poolCfg, tlsCfg, r.ssrf != nil)
 	if rt, ok := r.transports[key]; ok {
 		return rt, key, nil
@@ -68,8 +74,8 @@ func proxyTLSConfig(bt *config.BackendTLSConfig) *proxy.TLSConfig {
 func transportKey(poolName string, poolCfg config.BackendPoolConfig, tlsCfg *proxy.TLSConfig, ssrfEnabled bool) string {
 	tlsKey := "tls:<nil>"
 	if tlsCfg != nil {
-		tlsKey = fmt.Sprintf("tls:%t:%s:%s:%s",
-			tlsCfg.InsecureSkipVerify,
+		tlsKey = fmt.Sprintf("tls:%t:%q:%q:%q:%q",
+			tlsCfg.InsecureSkipVerify, tlsCfg.ServerName,
 			tlsCfg.CAFile,
 			tlsCfg.CertFile,
 			tlsCfg.KeyFile,

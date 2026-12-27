@@ -183,13 +183,14 @@ func protoToRouteConfig(r *csarv1.RouteConfig) config.RouteConfig {
 
 func protoToBackend(b *csarv1.BackendConfigProto) config.BackendConfig {
 	bc := config.BackendConfig{
-		TargetURL:    b.GetTargetUrl(),
-		Targets:      b.GetTargets(),
-		LoadBalancer: b.GetLoadBalancer(),
-		PathRewrite:  b.GetPathRewrite(),
-		PathMode:     b.GetPathMode(),
-		Pool:         b.GetPool(),
-		Timeout:      durationFromProto(b.GetTimeout()),
+		TLSServerName: b.GetTlsServerName(),
+		TargetURL:     b.GetTargetUrl(),
+		Targets:       b.GetTargets(),
+		LoadBalancer:  b.GetLoadBalancer(),
+		PathRewrite:   b.GetPathRewrite(),
+		PathMode:      b.GetPathMode(),
+		Pool:          b.GetPool(),
+		Timeout:       durationFromProto(b.GetTimeout()),
 	}
 	if hc := b.GetHealthCheck(); hc != nil {
 		bc.HealthCheck = &config.HealthCheckConfig{

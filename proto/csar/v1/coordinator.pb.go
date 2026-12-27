@@ -902,6 +902,7 @@ type BackendConfigProto struct {
 	Tls           *BackendTLSConfigProto  `protobuf:"bytes,7,opt,name=tls,proto3" json:"tls,omitempty"`
 	Pool          string                  `protobuf:"bytes,8,opt,name=pool,proto3" json:"pool,omitempty"`
 	Timeout       *durationpb.Duration    `protobuf:"bytes,9,opt,name=timeout,proto3" json:"timeout,omitempty"`
+	TlsServerName string                  `protobuf:"bytes,10,opt,name=tls_server_name,json=tlsServerName,proto3" json:"tls_server_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -997,6 +998,13 @@ func (x *BackendConfigProto) GetTimeout() *durationpb.Duration {
 		return x.Timeout
 	}
 	return nil
+}
+
+func (x *BackendConfigProto) GetTlsServerName() string {
+	if x != nil {
+		return x.TlsServerName
+	}
+	return ""
 }
 
 type HealthCheckConfigProto struct {
@@ -4177,7 +4185,7 @@ const file_proto_csar_v1_coordinator_proto_rawDesc = "" +
 	"\fHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x11\n" +
-	"\x0f_origin_binding\"\xf1\x02\n" +
+	"\x0f_origin_binding\"\x99\x03\n" +
 	"\x12BackendConfigProto\x12\x1d\n" +
 	"\n" +
 	"target_url\x18\x01 \x01(\tR\ttargetUrl\x12\x18\n" +
@@ -4188,7 +4196,9 @@ const file_proto_csar_v1_coordinator_proto_rawDesc = "" +
 	"\fhealth_check\x18\x06 \x01(\v2\x1f.csar.v1.HealthCheckConfigProtoR\vhealthCheck\x120\n" +
 	"\x03tls\x18\a \x01(\v2\x1e.csar.v1.BackendTLSConfigProtoR\x03tls\x12\x12\n" +
 	"\x04pool\x18\b \x01(\tR\x04pool\x123\n" +
-	"\atimeout\x18\t \x01(\v2\x19.google.protobuf.DurationR\atimeout\"\xa4\x02\n" +
+	"\atimeout\x18\t \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12&\n" +
+	"\x0ftls_server_name\x18\n" +
+	" \x01(\tR\rtlsServerName\"\xa4\x02\n" +
 	"\x16HealthCheckConfigProto\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x12\n" +
 	"\x04mode\x18\x02 \x01(\tR\x04mode\x12\x12\n" +

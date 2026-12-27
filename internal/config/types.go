@@ -365,6 +365,9 @@ type RouteConfig struct {
 
 // BackendConfig configures the upstream target.
 type BackendConfig struct {
+	// TLSServerName selects the verified DNS identity and SNI when dialing a service alias.
+	TLSServerName string `yaml:"tls_server_name,omitempty" json:"tls_server_name,omitempty"`
+
 	// TargetURL is the upstream service URL (single target).
 	TargetURL string `yaml:"target_url" json:"target_url"`
 

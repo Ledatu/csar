@@ -1,6 +1,40 @@
 package config
 
-import "fmt"
+import (
+	"fmt"
+	"net"
+	"net/url"
+	"regexp"
+	"strings"
+)
+
+var tlsDNSLabel = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$`)
+
+// ValidateTLSServerName also runs when constructing transports from snapshots.
+func (b *BackendConfig) ValidateTLSServerName() error {
+	name := b.TLSServerName
+	if name == "" {
+		return nil
+	}
+	if b.TLS == nil || b.TLS.InsecureSkipVerify {
+		return fmt.Errorf("tls_server_name requires verified backend TLS")
+	}
+	if len(name) > 253 || net.ParseIP(name) != nil {
+		return fmt.Errorf("tls_server_name must be a DNS name")
+	}
+	for _, label := range strings.Split(name, ".") {
+		if !tlsDNSLabel.MatchString(label) {
+			return fmt.Errorf("invalid tls_server_name DNS label")
+		}
+	}
+	for _, target := range b.AllTargets() {
+		u, err := url.Parse(target)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
+			return fmt.Errorf("tls_server_name requires HTTPS targets")
+		}
+	}
+	return nil
+}
 
 // ResolveBackendTLSPolicies replaces backend TLS policy references with the
 // full BackendTLSConfig from backend_tls_policies. Inline fields override
