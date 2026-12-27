@@ -396,6 +396,9 @@ func (c *Coordinator) sendFullConfigSnapshot(stream csarv1.CoordinatorService_Su
 
 	protoRoutes := make([]*csarv1.RouteConfig, 0, len(routes))
 	for i := range routes {
+		if routes[i].Route.Backend.TLSServerName != "" && metadata[config.BackendTLSNameCapability] != "1" {
+			return status.Error(codes.FailedPrecondition, "router does not support backend TLS server names")
+		}
 		if traffic := routes[i].Route.Traffic; traffic != nil && len(traffic.Quotas) > 0 && metadata[config.RequestQuotaCapability] != "1" {
 			return status.Error(codes.FailedPrecondition, "router does not support request quota policies")
 		}
@@ -705,13 +708,14 @@ func routeEntryToProto(r *statestore.RouteEntry) *csarv1.RouteConfig {
 
 func backendToProto(b *config.BackendConfig) *csarv1.BackendConfigProto {
 	pb := &csarv1.BackendConfigProto{
-		TargetUrl:    b.TargetURL,
-		Targets:      b.Targets,
-		LoadBalancer: b.LoadBalancer,
-		PathRewrite:  b.PathRewrite,
-		PathMode:     b.PathMode,
-		Pool:         b.Pool,
-		Timeout:      durationpb.New(b.Timeout.Duration),
+		TlsServerName: b.TLSServerName,
+		TargetUrl:     b.TargetURL,
+		Targets:       b.Targets,
+		LoadBalancer:  b.LoadBalancer,
+		PathRewrite:   b.PathRewrite,
+		PathMode:      b.PathMode,
+		Pool:          b.Pool,
+		Timeout:       durationpb.New(b.Timeout.Duration),
 	}
 	if b.HealthCheck != nil {
 		pb.HealthCheck = &csarv1.HealthCheckConfigProto{

@@ -197,6 +197,7 @@ message BackendConfigProto {
   BackendTLSConfigProto tls = 7;
   string pool = 8;
   google.protobuf.Duration timeout = 9;
+  string tls_server_name = 10;
 }
 
 message HealthCheckConfigProto {

@@ -1503,6 +1503,11 @@
       "additionalProperties": false,
       "required": ["target_url"],
       "properties": {
+        "tls_server_name": {
+          "type": "string",
+          "maxLength": 253,
+          "description": "DNS identity for certificate verification and SNI on verified HTTPS backends. Defaults to the target URL hostname. Does not change the dial address or HTTP Host."
+        },
         "target_url": {
           "type": "string",
           "description": "Upstream service URL (single target).",

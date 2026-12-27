@@ -388,3 +388,29 @@ paths:
 	}
 	_ = cfg
 }
+
+func TestBackendTLSNameValidation(t *testing.T) {
+	backend := BackendConfig{TargetURL: "https://owner-node:8083", TLS: &BackendTLSConfig{}, TLSServerName: "owner"}
+	if err := backend.ValidateTLSServerName(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"*.example", "foo:443", "foo.bar.", "foo..test", "-foo", "a_1", "127.0.0.1", "{id}", strings.Repeat("x", 64)} {
+		b := backend
+		b.TLSServerName = name
+		if b.ValidateTLSServerName() == nil {
+			t.Errorf("accepted %q", name)
+		}
+	}
+	for _, mutate := range []func(*BackendConfig){
+		func(b *BackendConfig) { b.TargetURL = "http://owner" },
+		func(b *BackendConfig) { b.Targets = []string{"http://peer"} },
+		func(b *BackendConfig) { b.TLS = nil },
+		func(b *BackendConfig) { b.TLS = &BackendTLSConfig{InsecureSkipVerify: true} },
+	} {
+		b := backend
+		mutate(&b)
+		if b.ValidateTLSServerName() == nil {
+			t.Errorf("accepted %+v", b)
+		}
+	}
+}

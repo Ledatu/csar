@@ -1,6 +1,8 @@
 package router
 
 import (
+	"crypto/x509"
+	"errors"
 	"net/http"
 	"testing"
 	"time"
@@ -67,5 +69,43 @@ func TestTransportRegistry_IsolatesDifferentPools(t *testing.T) {
 	}
 	if identity == external {
 		t.Fatal("expected different transports for different backend pools")
+	}
+}
+
+func TestBackendTLSNameWithMutualTLS(t *testing.T) {
+	server, tlsConfig := forwardingTLSFixture(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Seen-SNI", r.TLS.ServerName)
+		w.Header().Set("Seen-Host", r.Host)
+	}))
+	reg := newTransportRegistry(nil, nil)
+	b := config.BackendConfig{TargetURL: server.URL, TLS: tlsConfig}
+	for _, name := range []string{"owner", "wrong.example", "", "owner"} {
+		b.TLSServerName = name
+		rt, _, err := reg.forBackend(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := rt.RoundTrip(req)
+		if name == "wrong.example" {
+			var mismatch x509.HostnameError
+			if !errors.As(err, &mismatch) {
+				t.Fatalf("expected hostname error, got %v", err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.Header.Get("Seen-SNI") != name || resp.Header.Get("Seen-Host") != req.URL.Host {
+			t.Fatalf("unexpected SNI or Host for %q: %v", name, resp.Header)
+		}
+	}
+	if len(reg.transports) != 3 {
+		t.Fatal("incorrect transport reuse across TLS identities")
 	}
 }

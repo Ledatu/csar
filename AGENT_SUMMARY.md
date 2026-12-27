@@ -523,3 +523,18 @@ Only an admission throttle that returns before calling the proxy sets
 not-dispatched with the existing throttled envelope. A mapped upstream 429
 never sets this header. Install the entire router fleet before enabling
 clients to use the signal for side-effecting operation recovery.
+
+## Backend certificate identity
+
+An optional x-csar-backend.tls_server_name sets SNI and the verified DNS
+identity for every HTTPS target of one route. The target still controls
+dialing, SSRF checks and HTTP Host. Named TLS policies continue to supply
+trust roots and client credentials. An explicit identity requires verified
+TLS. Transport pools isolate differing identities. Routes without the field
+retain URL-based verification. Existing server_name keys inside TLS policies
+remain unsupported.
+
+Upgrade routers and coordinators before publishing routes with this field.
+BackendConfigProto tag 10 carries the value. The snapshot capability is
+csar.backend_tls_name_version=1. Use a matching helper to compile manifests.
+Remove the route override before reverting binaries.

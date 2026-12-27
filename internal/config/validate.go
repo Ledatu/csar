@@ -212,6 +212,9 @@ func (c *Config) Validate() error {
 			if route.OriginReceiver != "" && !caller.ValidReference(route.OriginReceiver) {
 				return fmt.Errorf("path %s method %s: invalid x-csar-origin-receiver", path, method)
 			}
+			if err := route.Backend.ValidateTLSServerName(); err != nil {
+				return fmt.Errorf("path %s method %s: %w", path, method, err)
+			}
 			if route.Backend.TargetURL == "" {
 				return fmt.Errorf("path %s method %s: x-csar-backend.target_url is required", path, method)
 			}
