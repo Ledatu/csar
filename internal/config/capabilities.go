@@ -8,6 +8,7 @@ const AccountOriginCapability = "csar.account_origin_version"
 
 const DelegationV2Capability = "csar.delegation_contract_version"
 const AuditReleaseCapability = "csar.audit_release_policy_version"
+const TrafficSelectorCapability = "csar.traffic_selector_version"
 const RequestQuotaCapability = "csar.request_quota_policy_version"
 const UsageBudgetCapability = "csar.usage_budget_policy_version"
 const BackendTLSNameCapability = "csar.backend_tls_name_version"
@@ -17,7 +18,7 @@ const ResponseCompressionCapability = "csar.response_compression_policy_version"
 // PolicyCapabilities returns owned version metadata for distributed route
 // semantics. New policies extend this registry instead of another wire field.
 func PolicyCapabilities() map[string]uint32 {
-	return map[string]uint32{AccountScopeAnyOfCapability: 1, AccessResourceCapability: 1, AccountOriginCapability: 1, AuditReleaseCapability: 1, UsageBudgetCapability: 1, RequestQuotaCapability: 1, DelegationV2Capability: 2, ResponseCompressionCapability: 1, AuditSummaryCapability: 1, BackendTLSNameCapability: 1}
+	return map[string]uint32{AccountScopeAnyOfCapability: 1, AccessResourceCapability: 1, AccountOriginCapability: 1, AuditReleaseCapability: 1, UsageBudgetCapability: 1, RequestQuotaCapability: 1, TrafficSelectorCapability: 1, DelegationV2Capability: 2, ResponseCompressionCapability: 1, AuditSummaryCapability: 1, BackendTLSNameCapability: 1}
 }
 
 func (c *Config) RequiredCapabilities() map[string]uint32 {
@@ -35,6 +36,9 @@ func (c *Config) RequiredCapabilities() map[string]uint32 {
 			}
 			if traffic := methods[method].Traffic; traffic != nil && len(traffic.Quotas) > 0 {
 				required[RequestQuotaCapability] = 1
+				if traffic.Selection != nil {
+					required[TrafficSelectorCapability] = 1
+				}
 			}
 			if methods[method].UsageBudget != nil {
 				required[UsageBudgetCapability] = 1

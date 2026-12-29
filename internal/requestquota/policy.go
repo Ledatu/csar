@@ -41,3 +41,6 @@ func ValidateWait(wait time.Duration) error {
 	}
 	return nil
 }
+
+// ObservationHeader is consumed before audit and never forwarded.
+const ObservationHeader = "X-CSAR-Traffic-Observation"

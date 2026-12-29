@@ -267,6 +267,30 @@ message TrafficConfigProto {
   AdaptiveBackpressureProto adaptive_backpressure = 9;
   string client_limit_mode = 10;
   repeated csar.throttle.v1.RequestQuota quotas = 11;
+  TrafficSelectionProto selection = 12;
+}
+
+message TrafficSelectionProto {
+  string scope = 1;
+  map<string, string> require_path = 2;
+  string source = 3;
+  string name = 4;
+  string subject = 5;
+  google.protobuf.Duration max_age = 6;
+  string default_profile = 7;
+  repeated TrafficRuleProto rules = 8;
+  map<string, TrafficLimitsProto> limits = 9;
+}
+
+message TrafficRuleProto {
+  int32 priority = 1;
+  repeated string scope_in = 2;
+  repeated string value_in = 3;
+  string profile = 4;
+}
+
+message TrafficLimitsProto {
+  repeated int32 requests = 1;
 }
 
 message VIPOverrideProto {

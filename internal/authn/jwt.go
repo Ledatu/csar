@@ -6,6 +6,7 @@
 package authn
 
 import (
+	"context"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/ed25519"
@@ -250,6 +251,7 @@ func (v *JWTValidator) Wrap(cfg Config, next http.Handler) http.Handler {
 		if expiry, expiryErr := jwt.MapClaims(vt.Claims).GetExpirationTime(); expiryErr == nil && expiry != nil {
 			r = withSource(r, principal, expiry.Time)
 		}
+		r = r.WithContext(context.WithValue(r.Context(), verifiedClaimsKey{}, map[string]any(vt.Claims)))
 		r, err = v.verifyOrigin(r, cfg, keyFunc)
 		if err != nil {
 			v.reject(w, http.StatusUnauthorized, "invalid origin context")

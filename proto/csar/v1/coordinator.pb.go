@@ -1456,6 +1456,7 @@ type TrafficConfigProto struct {
 	AdaptiveBackpressure *AdaptiveBackpressureProto `protobuf:"bytes,9,opt,name=adaptive_backpressure,json=adaptiveBackpressure,proto3" json:"adaptive_backpressure,omitempty"`
 	ClientLimitMode      string                     `protobuf:"bytes,10,opt,name=client_limit_mode,json=clientLimitMode,proto3" json:"client_limit_mode,omitempty"`
 	Quotas               []*v11.RequestQuota        `protobuf:"bytes,11,rep,name=quotas,proto3" json:"quotas,omitempty"`
+	Selection            *TrafficSelectionProto     `protobuf:"bytes,12,opt,name=selection,proto3" json:"selection,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -1567,6 +1568,233 @@ func (x *TrafficConfigProto) GetQuotas() []*v11.RequestQuota {
 	return nil
 }
 
+func (x *TrafficConfigProto) GetSelection() *TrafficSelectionProto {
+	if x != nil {
+		return x.Selection
+	}
+	return nil
+}
+
+type TrafficSelectionProto struct {
+	state          protoimpl.MessageState         `protogen:"open.v1"`
+	Scope          string                         `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
+	RequirePath    map[string]string              `protobuf:"bytes,2,rep,name=require_path,json=requirePath,proto3" json:"require_path,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Source         string                         `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
+	Name           string                         `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	Subject        string                         `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`
+	MaxAge         *durationpb.Duration           `protobuf:"bytes,6,opt,name=max_age,json=maxAge,proto3" json:"max_age,omitempty"`
+	DefaultProfile string                         `protobuf:"bytes,7,opt,name=default_profile,json=defaultProfile,proto3" json:"default_profile,omitempty"`
+	Rules          []*TrafficRuleProto            `protobuf:"bytes,8,rep,name=rules,proto3" json:"rules,omitempty"`
+	Limits         map[string]*TrafficLimitsProto `protobuf:"bytes,9,rep,name=limits,proto3" json:"limits,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *TrafficSelectionProto) Reset() {
+	*x = TrafficSelectionProto{}
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrafficSelectionProto) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrafficSelectionProto) ProtoMessage() {}
+
+func (x *TrafficSelectionProto) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrafficSelectionProto.ProtoReflect.Descriptor instead.
+func (*TrafficSelectionProto) Descriptor() ([]byte, []int) {
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *TrafficSelectionProto) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *TrafficSelectionProto) GetRequirePath() map[string]string {
+	if x != nil {
+		return x.RequirePath
+	}
+	return nil
+}
+
+func (x *TrafficSelectionProto) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *TrafficSelectionProto) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TrafficSelectionProto) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *TrafficSelectionProto) GetMaxAge() *durationpb.Duration {
+	if x != nil {
+		return x.MaxAge
+	}
+	return nil
+}
+
+func (x *TrafficSelectionProto) GetDefaultProfile() string {
+	if x != nil {
+		return x.DefaultProfile
+	}
+	return ""
+}
+
+func (x *TrafficSelectionProto) GetRules() []*TrafficRuleProto {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+func (x *TrafficSelectionProto) GetLimits() map[string]*TrafficLimitsProto {
+	if x != nil {
+		return x.Limits
+	}
+	return nil
+}
+
+type TrafficRuleProto struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Priority      int32                  `protobuf:"varint,1,opt,name=priority,proto3" json:"priority,omitempty"`
+	ScopeIn       []string               `protobuf:"bytes,2,rep,name=scope_in,json=scopeIn,proto3" json:"scope_in,omitempty"`
+	ValueIn       []string               `protobuf:"bytes,3,rep,name=value_in,json=valueIn,proto3" json:"value_in,omitempty"`
+	Profile       string                 `protobuf:"bytes,4,opt,name=profile,proto3" json:"profile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrafficRuleProto) Reset() {
+	*x = TrafficRuleProto{}
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrafficRuleProto) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrafficRuleProto) ProtoMessage() {}
+
+func (x *TrafficRuleProto) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrafficRuleProto.ProtoReflect.Descriptor instead.
+func (*TrafficRuleProto) Descriptor() ([]byte, []int) {
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *TrafficRuleProto) GetPriority() int32 {
+	if x != nil {
+		return x.Priority
+	}
+	return 0
+}
+
+func (x *TrafficRuleProto) GetScopeIn() []string {
+	if x != nil {
+		return x.ScopeIn
+	}
+	return nil
+}
+
+func (x *TrafficRuleProto) GetValueIn() []string {
+	if x != nil {
+		return x.ValueIn
+	}
+	return nil
+}
+
+func (x *TrafficRuleProto) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+type TrafficLimitsProto struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Requests      []int32                `protobuf:"varint,1,rep,packed,name=requests,proto3" json:"requests,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrafficLimitsProto) Reset() {
+	*x = TrafficLimitsProto{}
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrafficLimitsProto) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrafficLimitsProto) ProtoMessage() {}
+
+func (x *TrafficLimitsProto) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrafficLimitsProto.ProtoReflect.Descriptor instead.
+func (*TrafficLimitsProto) Descriptor() ([]byte, []int) {
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *TrafficLimitsProto) GetRequests() []int32 {
+	if x != nil {
+		return x.Requests
+	}
+	return nil
+}
+
 type VIPOverrideProto struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Header        string                 `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
@@ -1577,7 +1805,7 @@ type VIPOverrideProto struct {
 
 func (x *VIPOverrideProto) Reset() {
 	*x = VIPOverrideProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[13]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1589,7 +1817,7 @@ func (x *VIPOverrideProto) String() string {
 func (*VIPOverrideProto) ProtoMessage() {}
 
 func (x *VIPOverrideProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[13]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1602,7 +1830,7 @@ func (x *VIPOverrideProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VIPOverrideProto.ProtoReflect.Descriptor instead.
 func (*VIPOverrideProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{13}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *VIPOverrideProto) GetHeader() string {
@@ -1631,7 +1859,7 @@ type AdaptiveBackpressureProto struct {
 
 func (x *AdaptiveBackpressureProto) Reset() {
 	*x = AdaptiveBackpressureProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[14]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1643,7 +1871,7 @@ func (x *AdaptiveBackpressureProto) String() string {
 func (*AdaptiveBackpressureProto) ProtoMessage() {}
 
 func (x *AdaptiveBackpressureProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[14]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1656,7 +1884,7 @@ func (x *AdaptiveBackpressureProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdaptiveBackpressureProto.ProtoReflect.Descriptor instead.
 func (*AdaptiveBackpressureProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{14}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *AdaptiveBackpressureProto) GetEnabled() bool {
@@ -1704,7 +1932,7 @@ type ThrottlingPolicyProto struct {
 
 func (x *ThrottlingPolicyProto) Reset() {
 	*x = ThrottlingPolicyProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[15]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1716,7 +1944,7 @@ func (x *ThrottlingPolicyProto) String() string {
 func (*ThrottlingPolicyProto) ProtoMessage() {}
 
 func (x *ThrottlingPolicyProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[15]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1729,7 +1957,7 @@ func (x *ThrottlingPolicyProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThrottlingPolicyProto.ProtoReflect.Descriptor instead.
 func (*ThrottlingPolicyProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{15}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ThrottlingPolicyProto) GetRps() float64 {
@@ -1806,7 +2034,7 @@ type GlobalThrottleProto struct {
 
 func (x *GlobalThrottleProto) Reset() {
 	*x = GlobalThrottleProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[16]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1818,7 +2046,7 @@ func (x *GlobalThrottleProto) String() string {
 func (*GlobalThrottleProto) ProtoMessage() {}
 
 func (x *GlobalThrottleProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[16]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1831,7 +2059,7 @@ func (x *GlobalThrottleProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GlobalThrottleProto.ProtoReflect.Descriptor instead.
 func (*GlobalThrottleProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{16}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GlobalThrottleProto) GetRps() float64 {
@@ -1888,7 +2116,7 @@ type AuthValidateConfigProto struct {
 
 func (x *AuthValidateConfigProto) Reset() {
 	*x = AuthValidateConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[17]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1900,7 +2128,7 @@ func (x *AuthValidateConfigProto) String() string {
 func (*AuthValidateConfigProto) ProtoMessage() {}
 
 func (x *AuthValidateConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[17]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1913,7 +2141,7 @@ func (x *AuthValidateConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthValidateConfigProto.ProtoReflect.Descriptor instead.
 func (*AuthValidateConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{17}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *AuthValidateConfigProto) GetUse() string {
@@ -2100,7 +2328,7 @@ type RetryConfigProto struct {
 
 func (x *RetryConfigProto) Reset() {
 	*x = RetryConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[18]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2112,7 +2340,7 @@ func (x *RetryConfigProto) String() string {
 func (*RetryConfigProto) ProtoMessage() {}
 
 func (x *RetryConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[18]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2125,7 +2353,7 @@ func (x *RetryConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryConfigProto.ProtoReflect.Descriptor instead.
 func (*RetryConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{18}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *RetryConfigProto) GetUse() string {
@@ -2197,7 +2425,7 @@ type RedactConfigProto struct {
 
 func (x *RedactConfigProto) Reset() {
 	*x = RedactConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[19]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2209,7 +2437,7 @@ func (x *RedactConfigProto) String() string {
 func (*RedactConfigProto) ProtoMessage() {}
 
 func (x *RedactConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[19]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2222,7 +2450,7 @@ func (x *RedactConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedactConfigProto.ProtoReflect.Descriptor instead.
 func (*RedactConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{19}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *RedactConfigProto) GetUse() string {
@@ -2280,7 +2508,7 @@ type AuditCaptureConfigProto struct {
 
 func (x *AuditCaptureConfigProto) Reset() {
 	*x = AuditCaptureConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[20]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2292,7 +2520,7 @@ func (x *AuditCaptureConfigProto) String() string {
 func (*AuditCaptureConfigProto) ProtoMessage() {}
 
 func (x *AuditCaptureConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[20]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2305,7 +2533,7 @@ func (x *AuditCaptureConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditCaptureConfigProto.ProtoReflect.Descriptor instead.
 func (*AuditCaptureConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{20}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *AuditCaptureConfigProto) GetResponse() string {
@@ -2407,7 +2635,7 @@ type CORSConfigProto struct {
 
 func (x *CORSConfigProto) Reset() {
 	*x = CORSConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[21]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2419,7 +2647,7 @@ func (x *CORSConfigProto) String() string {
 func (*CORSConfigProto) ProtoMessage() {}
 
 func (x *CORSConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[21]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2432,7 +2660,7 @@ func (x *CORSConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CORSConfigProto.ProtoReflect.Descriptor instead.
 func (*CORSConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{21}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CORSConfigProto) GetUse() string {
@@ -2495,7 +2723,7 @@ type TenantConfigProto struct {
 
 func (x *TenantConfigProto) Reset() {
 	*x = TenantConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[22]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2507,7 +2735,7 @@ func (x *TenantConfigProto) String() string {
 func (*TenantConfigProto) ProtoMessage() {}
 
 func (x *TenantConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[22]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2520,7 +2748,7 @@ func (x *TenantConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantConfigProto.ProtoReflect.Descriptor instead.
 func (*TenantConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{22}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *TenantConfigProto) GetHeader() string {
@@ -2556,7 +2784,7 @@ type CacheTTLRuleProto struct {
 
 func (x *CacheTTLRuleProto) Reset() {
 	*x = CacheTTLRuleProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[23]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2568,7 +2796,7 @@ func (x *CacheTTLRuleProto) String() string {
 func (*CacheTTLRuleProto) ProtoMessage() {}
 
 func (x *CacheTTLRuleProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[23]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2581,7 +2809,7 @@ func (x *CacheTTLRuleProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheTTLRuleProto.ProtoReflect.Descriptor instead.
 func (*CacheTTLRuleProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{23}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *CacheTTLRuleProto) GetWhen() string {
@@ -2624,7 +2852,7 @@ type CacheKeyQueryConfigProto struct {
 
 func (x *CacheKeyQueryConfigProto) Reset() {
 	*x = CacheKeyQueryConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[24]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2636,7 +2864,7 @@ func (x *CacheKeyQueryConfigProto) String() string {
 func (*CacheKeyQueryConfigProto) ProtoMessage() {}
 
 func (x *CacheKeyQueryConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[24]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2649,7 +2877,7 @@ func (x *CacheKeyQueryConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheKeyQueryConfigProto.ProtoReflect.Descriptor instead.
 func (*CacheKeyQueryConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{24}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *CacheKeyQueryConfigProto) GetInclude() []string {
@@ -2692,7 +2920,7 @@ type CacheResponseTTLRuleProto struct {
 
 func (x *CacheResponseTTLRuleProto) Reset() {
 	*x = CacheResponseTTLRuleProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[25]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2704,7 +2932,7 @@ func (x *CacheResponseTTLRuleProto) String() string {
 func (*CacheResponseTTLRuleProto) ProtoMessage() {}
 
 func (x *CacheResponseTTLRuleProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[25]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2717,7 +2945,7 @@ func (x *CacheResponseTTLRuleProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheResponseTTLRuleProto.ProtoReflect.Descriptor instead.
 func (*CacheResponseTTLRuleProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{25}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *CacheResponseTTLRuleProto) GetWhen() string {
@@ -2758,7 +2986,7 @@ type CacheResponseTagProto struct {
 
 func (x *CacheResponseTagProto) Reset() {
 	*x = CacheResponseTagProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[26]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2770,7 +2998,7 @@ func (x *CacheResponseTagProto) String() string {
 func (*CacheResponseTagProto) ProtoMessage() {}
 
 func (x *CacheResponseTagProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[26]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2783,7 +3011,7 @@ func (x *CacheResponseTagProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheResponseTagProto.ProtoReflect.Descriptor instead.
 func (*CacheResponseTagProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{26}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CacheResponseTagProto) GetHeader() string {
@@ -2811,7 +3039,7 @@ type CacheBypassHeaderProto struct {
 
 func (x *CacheBypassHeaderProto) Reset() {
 	*x = CacheBypassHeaderProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[27]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2823,7 +3051,7 @@ func (x *CacheBypassHeaderProto) String() string {
 func (*CacheBypassHeaderProto) ProtoMessage() {}
 
 func (x *CacheBypassHeaderProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[27]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2836,7 +3064,7 @@ func (x *CacheBypassHeaderProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheBypassHeaderProto.ProtoReflect.Descriptor instead.
 func (*CacheBypassHeaderProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{27}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CacheBypassHeaderProto) GetName() string {
@@ -2869,7 +3097,7 @@ type CacheBypassConfigProto struct {
 
 func (x *CacheBypassConfigProto) Reset() {
 	*x = CacheBypassConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[28]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2881,7 +3109,7 @@ func (x *CacheBypassConfigProto) String() string {
 func (*CacheBypassConfigProto) ProtoMessage() {}
 
 func (x *CacheBypassConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[28]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2894,7 +3122,7 @@ func (x *CacheBypassConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheBypassConfigProto.ProtoReflect.Descriptor instead.
 func (*CacheBypassConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{28}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *CacheBypassConfigProto) GetHeaders() []*CacheBypassHeaderProto {
@@ -2915,7 +3143,7 @@ type CacheCoalesceConfigProto struct {
 
 func (x *CacheCoalesceConfigProto) Reset() {
 	*x = CacheCoalesceConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[29]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2927,7 +3155,7 @@ func (x *CacheCoalesceConfigProto) String() string {
 func (*CacheCoalesceConfigProto) ProtoMessage() {}
 
 func (x *CacheCoalesceConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[29]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2940,7 +3168,7 @@ func (x *CacheCoalesceConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheCoalesceConfigProto.ProtoReflect.Descriptor instead.
 func (*CacheCoalesceConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{29}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CacheCoalesceConfigProto) GetEnabled() bool {
@@ -2999,7 +3227,7 @@ type CacheConfigProto struct {
 
 func (x *CacheConfigProto) Reset() {
 	*x = CacheConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[30]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3011,7 +3239,7 @@ func (x *CacheConfigProto) String() string {
 func (*CacheConfigProto) ProtoMessage() {}
 
 func (x *CacheConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[30]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3024,7 +3252,7 @@ func (x *CacheConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheConfigProto.ProtoReflect.Descriptor instead.
 func (*CacheConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{30}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *CacheConfigProto) GetEnabled() bool {
@@ -3227,7 +3455,7 @@ type CacheInvalidationConfigProto struct {
 
 func (x *CacheInvalidationConfigProto) Reset() {
 	*x = CacheInvalidationConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[31]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3239,7 +3467,7 @@ func (x *CacheInvalidationConfigProto) String() string {
 func (*CacheInvalidationConfigProto) ProtoMessage() {}
 
 func (x *CacheInvalidationConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[31]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3252,7 +3480,7 @@ func (x *CacheInvalidationConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheInvalidationConfigProto.ProtoReflect.Descriptor instead.
 func (*CacheInvalidationConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{31}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CacheInvalidationConfigProto) GetUse() string {
@@ -3329,7 +3557,7 @@ type AccessControlProto struct {
 
 func (x *AccessControlProto) Reset() {
 	*x = AccessControlProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[32]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3341,7 +3569,7 @@ func (x *AccessControlProto) String() string {
 func (*AccessControlProto) ProtoMessage() {}
 
 func (x *AccessControlProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[32]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3354,7 +3582,7 @@ func (x *AccessControlProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccessControlProto.ProtoReflect.Descriptor instead.
 func (*AccessControlProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{32}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *AccessControlProto) GetAllowCidrs() []string {
@@ -3387,7 +3615,7 @@ type ResilienceConfigProto struct {
 
 func (x *ResilienceConfigProto) Reset() {
 	*x = ResilienceConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[33]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3399,7 +3627,7 @@ func (x *ResilienceConfigProto) String() string {
 func (*ResilienceConfigProto) ProtoMessage() {}
 
 func (x *ResilienceConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[33]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3412,7 +3640,7 @@ func (x *ResilienceConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResilienceConfigProto.ProtoReflect.Descriptor instead.
 func (*ResilienceConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{33}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ResilienceConfigProto) GetCircuitBreaker() string {
@@ -3434,7 +3662,7 @@ type CircuitBreakerProfileProto struct {
 
 func (x *CircuitBreakerProfileProto) Reset() {
 	*x = CircuitBreakerProfileProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[34]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3446,7 +3674,7 @@ func (x *CircuitBreakerProfileProto) String() string {
 func (*CircuitBreakerProfileProto) ProtoMessage() {}
 
 func (x *CircuitBreakerProfileProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[34]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3459,7 +3687,7 @@ func (x *CircuitBreakerProfileProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CircuitBreakerProfileProto.ProtoReflect.Descriptor instead.
 func (*CircuitBreakerProfileProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{34}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *CircuitBreakerProfileProto) GetMaxRequests() uint32 {
@@ -3504,7 +3732,7 @@ type ProtocolPolicyProto struct {
 
 func (x *ProtocolPolicyProto) Reset() {
 	*x = ProtocolPolicyProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[35]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3516,7 +3744,7 @@ func (x *ProtocolPolicyProto) String() string {
 func (*ProtocolPolicyProto) ProtoMessage() {}
 
 func (x *ProtocolPolicyProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[35]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3529,7 +3757,7 @@ func (x *ProtocolPolicyProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProtocolPolicyProto.ProtoReflect.Descriptor instead.
 func (*ProtocolPolicyProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{35}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ProtocolPolicyProto) GetEmitWaitMs() bool {
@@ -3586,7 +3814,7 @@ type DebugHeadersProto struct {
 
 func (x *DebugHeadersProto) Reset() {
 	*x = DebugHeadersProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[36]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3598,7 +3826,7 @@ func (x *DebugHeadersProto) String() string {
 func (*DebugHeadersProto) ProtoMessage() {}
 
 func (x *DebugHeadersProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[36]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3611,7 +3839,7 @@ func (x *DebugHeadersProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DebugHeadersProto.ProtoReflect.Descriptor instead.
 func (*DebugHeadersProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{36}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *DebugHeadersProto) GetEnabled() bool {
@@ -3662,7 +3890,7 @@ type AuthzRouteConfigProto struct {
 
 func (x *AuthzRouteConfigProto) Reset() {
 	*x = AuthzRouteConfigProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[37]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3674,7 +3902,7 @@ func (x *AuthzRouteConfigProto) String() string {
 func (*AuthzRouteConfigProto) ProtoMessage() {}
 
 func (x *AuthzRouteConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[37]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3687,7 +3915,7 @@ func (x *AuthzRouteConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthzRouteConfigProto.ProtoReflect.Descriptor instead.
 func (*AuthzRouteConfigProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{37}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *AuthzRouteConfigProto) GetUse() string {
@@ -3764,7 +3992,7 @@ type QuotaAssignment struct {
 
 func (x *QuotaAssignment) Reset() {
 	*x = QuotaAssignment{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[38]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3776,7 +4004,7 @@ func (x *QuotaAssignment) String() string {
 func (*QuotaAssignment) ProtoMessage() {}
 
 func (x *QuotaAssignment) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[38]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3789,7 +4017,7 @@ func (x *QuotaAssignment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuotaAssignment.ProtoReflect.Descriptor instead.
 func (*QuotaAssignment) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{38}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *QuotaAssignment) GetQuotas() map[string]*RouteQuota {
@@ -3810,7 +4038,7 @@ type RouteQuota struct {
 
 func (x *RouteQuota) Reset() {
 	*x = RouteQuota{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[39]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3822,7 +4050,7 @@ func (x *RouteQuota) String() string {
 func (*RouteQuota) ProtoMessage() {}
 
 func (x *RouteQuota) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[39]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3835,7 +4063,7 @@ func (x *RouteQuota) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteQuota.ProtoReflect.Descriptor instead.
 func (*RouteQuota) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{39}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *RouteQuota) GetRps() float64 {
@@ -3867,7 +4095,7 @@ type HealthReport struct {
 
 func (x *HealthReport) Reset() {
 	*x = HealthReport{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[40]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3879,7 +4107,7 @@ func (x *HealthReport) String() string {
 func (*HealthReport) ProtoMessage() {}
 
 func (x *HealthReport) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[40]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3892,7 +4120,7 @@ func (x *HealthReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthReport.ProtoReflect.Descriptor instead.
 func (*HealthReport) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{40}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *HealthReport) GetRouterId() string {
@@ -3933,7 +4161,7 @@ type HealthAck struct {
 
 func (x *HealthAck) Reset() {
 	*x = HealthAck{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[41]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3945,7 +4173,7 @@ func (x *HealthAck) String() string {
 func (*HealthAck) ProtoMessage() {}
 
 func (x *HealthAck) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[41]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3958,7 +4186,7 @@ func (x *HealthAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthAck.ProtoReflect.Descriptor instead.
 func (*HealthAck) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{41}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *HealthAck) GetAcknowledged() bool {
@@ -3982,7 +4210,7 @@ type SSRFProtectionProto struct {
 
 func (x *SSRFProtectionProto) Reset() {
 	*x = SSRFProtectionProto{}
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[42]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3994,7 +4222,7 @@ func (x *SSRFProtectionProto) String() string {
 func (*SSRFProtectionProto) ProtoMessage() {}
 
 func (x *SSRFProtectionProto) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[42]
+	mi := &file_proto_csar_v1_coordinator_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4007,7 +4235,7 @@ func (x *SSRFProtectionProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SSRFProtectionProto.ProtoReflect.Descriptor instead.
 func (*SSRFProtectionProto) Descriptor() ([]byte, []int) {
-	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{42}
+	return file_proto_csar_v1_coordinator_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *SSRFProtectionProto) GetBlockPrivate() bool {
@@ -4237,7 +4465,7 @@ const file_proto_csar_v1_coordinator_proto_rawDesc = "" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12#\n" +
 	"\rinject_header\x18\x02 \x01(\tR\finjectHeader\x12#\n" +
 	"\rinject_format\x18\x03 \x01(\tR\finjectFormat\x12(\n" +
-	"\x10on_missing_claim\x18\x04 \x01(\tR\x0eonMissingClaim\"\xce\x03\n" +
+	"\x10on_missing_claim\x18\x04 \x01(\tR\x0eonMissingClaim\"\x8c\x04\n" +
 	"\x12TrafficConfigProto\x12\x10\n" +
 	"\x03use\x18\x01 \x01(\tR\x03use\x12\x10\n" +
 	"\x03rps\x18\x02 \x01(\x01R\x03rps\x12\x14\n" +
@@ -4251,7 +4479,31 @@ const file_proto_csar_v1_coordinator_proto_rawDesc = "" +
 	"\x15adaptive_backpressure\x18\t \x01(\v2\".csar.v1.AdaptiveBackpressureProtoR\x14adaptiveBackpressure\x12*\n" +
 	"\x11client_limit_mode\x18\n" +
 	" \x01(\tR\x0fclientLimitMode\x126\n" +
-	"\x06quotas\x18\v \x03(\v2\x1e.csar.throttle.v1.RequestQuotaR\x06quotas\"\xa4\x01\n" +
+	"\x06quotas\x18\v \x03(\v2\x1e.csar.throttle.v1.RequestQuotaR\x06quotas\x12<\n" +
+	"\tselection\x18\f \x01(\v2\x1e.csar.v1.TrafficSelectionProtoR\tselection\"\xb1\x04\n" +
+	"\x15TrafficSelectionProto\x12\x14\n" +
+	"\x05scope\x18\x01 \x01(\tR\x05scope\x12R\n" +
+	"\frequire_path\x18\x02 \x03(\v2/.csar.v1.TrafficSelectionProto.RequirePathEntryR\vrequirePath\x12\x16\n" +
+	"\x06source\x18\x03 \x01(\tR\x06source\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x18\n" +
+	"\asubject\x18\x05 \x01(\tR\asubject\x122\n" +
+	"\amax_age\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\x06maxAge\x12'\n" +
+	"\x0fdefault_profile\x18\a \x01(\tR\x0edefaultProfile\x12/\n" +
+	"\x05rules\x18\b \x03(\v2\x19.csar.v1.TrafficRuleProtoR\x05rules\x12B\n" +
+	"\x06limits\x18\t \x03(\v2*.csar.v1.TrafficSelectionProto.LimitsEntryR\x06limits\x1a>\n" +
+	"\x10RequirePathEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1aV\n" +
+	"\vLimitsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x121\n" +
+	"\x05value\x18\x02 \x01(\v2\x1b.csar.v1.TrafficLimitsProtoR\x05value:\x028\x01\"~\n" +
+	"\x10TrafficRuleProto\x12\x1a\n" +
+	"\bpriority\x18\x01 \x01(\x05R\bpriority\x12\x19\n" +
+	"\bscope_in\x18\x02 \x03(\tR\ascopeIn\x12\x19\n" +
+	"\bvalue_in\x18\x03 \x03(\tR\avalueIn\x12\x18\n" +
+	"\aprofile\x18\x04 \x01(\tR\aprofile\"0\n" +
+	"\x12TrafficLimitsProto\x12\x1a\n" +
+	"\brequests\x18\x01 \x03(\x05R\brequests\"\xa4\x01\n" +
 	"\x10VIPOverrideProto\x12\x16\n" +
 	"\x06header\x18\x01 \x01(\tR\x06header\x12=\n" +
 	"\x06values\x18\x02 \x03(\v2%.csar.v1.VIPOverrideProto.ValuesEntryR\x06values\x1a9\n" +
@@ -4520,7 +4772,7 @@ func file_proto_csar_v1_coordinator_proto_rawDescGZIP() []byte {
 	return file_proto_csar_v1_coordinator_proto_rawDescData
 }
 
-var file_proto_csar_v1_coordinator_proto_msgTypes = make([]protoimpl.MessageInfo, 66)
+var file_proto_csar_v1_coordinator_proto_msgTypes = make([]protoimpl.MessageInfo, 71)
 var file_proto_csar_v1_coordinator_proto_goTypes = []any{
 	(*SubscribeRequest)(nil),             // 0: csar.v1.SubscribeRequest
 	(*ConfigUpdate)(nil),                 // 1: csar.v1.ConfigUpdate
@@ -4535,184 +4787,195 @@ var file_proto_csar_v1_coordinator_proto_goTypes = []any{
 	(*SecurityConfigProto)(nil),          // 10: csar.v1.SecurityConfigProto
 	(*IssueTokenConfigProto)(nil),        // 11: csar.v1.IssueTokenConfigProto
 	(*TrafficConfigProto)(nil),           // 12: csar.v1.TrafficConfigProto
-	(*VIPOverrideProto)(nil),             // 13: csar.v1.VIPOverrideProto
-	(*AdaptiveBackpressureProto)(nil),    // 14: csar.v1.AdaptiveBackpressureProto
-	(*ThrottlingPolicyProto)(nil),        // 15: csar.v1.ThrottlingPolicyProto
-	(*GlobalThrottleProto)(nil),          // 16: csar.v1.GlobalThrottleProto
-	(*AuthValidateConfigProto)(nil),      // 17: csar.v1.AuthValidateConfigProto
-	(*RetryConfigProto)(nil),             // 18: csar.v1.RetryConfigProto
-	(*RedactConfigProto)(nil),            // 19: csar.v1.RedactConfigProto
-	(*AuditCaptureConfigProto)(nil),      // 20: csar.v1.AuditCaptureConfigProto
-	(*CORSConfigProto)(nil),              // 21: csar.v1.CORSConfigProto
-	(*TenantConfigProto)(nil),            // 22: csar.v1.TenantConfigProto
-	(*CacheTTLRuleProto)(nil),            // 23: csar.v1.CacheTTLRuleProto
-	(*CacheKeyQueryConfigProto)(nil),     // 24: csar.v1.CacheKeyQueryConfigProto
-	(*CacheResponseTTLRuleProto)(nil),    // 25: csar.v1.CacheResponseTTLRuleProto
-	(*CacheResponseTagProto)(nil),        // 26: csar.v1.CacheResponseTagProto
-	(*CacheBypassHeaderProto)(nil),       // 27: csar.v1.CacheBypassHeaderProto
-	(*CacheBypassConfigProto)(nil),       // 28: csar.v1.CacheBypassConfigProto
-	(*CacheCoalesceConfigProto)(nil),     // 29: csar.v1.CacheCoalesceConfigProto
-	(*CacheConfigProto)(nil),             // 30: csar.v1.CacheConfigProto
-	(*CacheInvalidationConfigProto)(nil), // 31: csar.v1.CacheInvalidationConfigProto
-	(*AccessControlProto)(nil),           // 32: csar.v1.AccessControlProto
-	(*ResilienceConfigProto)(nil),        // 33: csar.v1.ResilienceConfigProto
-	(*CircuitBreakerProfileProto)(nil),   // 34: csar.v1.CircuitBreakerProfileProto
-	(*ProtocolPolicyProto)(nil),          // 35: csar.v1.ProtocolPolicyProto
-	(*DebugHeadersProto)(nil),            // 36: csar.v1.DebugHeadersProto
-	(*AuthzRouteConfigProto)(nil),        // 37: csar.v1.AuthzRouteConfigProto
-	(*QuotaAssignment)(nil),              // 38: csar.v1.QuotaAssignment
-	(*RouteQuota)(nil),                   // 39: csar.v1.RouteQuota
-	(*HealthReport)(nil),                 // 40: csar.v1.HealthReport
-	(*HealthAck)(nil),                    // 41: csar.v1.HealthAck
-	(*SSRFProtectionProto)(nil),          // 42: csar.v1.SSRFProtectionProto
-	nil,                                  // 43: csar.v1.SubscribeRequest.MetadataEntry
-	nil,                                  // 44: csar.v1.FullConfigSnapshot.CircuitBreakersEntry
-	nil,                                  // 45: csar.v1.FullConfigSnapshot.SecurityProfilesEntry
-	nil,                                  // 46: csar.v1.FullConfigSnapshot.ThrottlingPoliciesEntry
-	nil,                                  // 47: csar.v1.FullConfigSnapshot.CorsPoliciesEntry
-	nil,                                  // 48: csar.v1.FullConfigSnapshot.RetryPoliciesEntry
-	nil,                                  // 49: csar.v1.FullConfigSnapshot.RedactPoliciesEntry
-	nil,                                  // 50: csar.v1.FullConfigSnapshot.AuthValidatePoliciesEntry
-	nil,                                  // 51: csar.v1.FullConfigSnapshot.AuthzPoliciesEntry
-	nil,                                  // 52: csar.v1.FullConfigSnapshot.BackendTlsPoliciesEntry
-	nil,                                  // 53: csar.v1.FullConfigSnapshot.BackendPoolsEntry
-	nil,                                  // 54: csar.v1.FullConfigSnapshot.CachePoliciesEntry
-	nil,                                  // 55: csar.v1.FullConfigSnapshot.CacheInvalidationPoliciesEntry
-	nil,                                  // 56: csar.v1.FullConfigSnapshot.AuditCapturePoliciesEntry
-	nil,                                  // 57: csar.v1.FullConfigSnapshot.PolicyVersionsEntry
-	nil,                                  // 58: csar.v1.RouteConfig.HeadersEntry
-	nil,                                  // 59: csar.v1.VIPOverrideProto.ValuesEntry
-	nil,                                  // 60: csar.v1.AuthValidateConfigProto.RequiredClaimsEntry
-	nil,                                  // 61: csar.v1.AuthValidateConfigProto.ForwardClaimsEntry
-	nil,                                  // 62: csar.v1.TenantConfigProto.BackendsEntry
-	nil,                                  // 63: csar.v1.QuotaAssignment.QuotasEntry
-	nil,                                  // 64: csar.v1.HealthReport.QueueDepthsEntry
-	nil,                                  // 65: csar.v1.HealthReport.MetadataEntry
-	(*durationpb.Duration)(nil),          // 66: google.protobuf.Duration
-	(*v1.ResponseCompression)(nil),       // 67: csar.config.v1.ResponseCompression
-	(*v11.RequestQuota)(nil),             // 68: csar.throttle.v1.RequestQuota
-	(*v1.AccountScopeAnyOf)(nil),         // 69: csar.config.v1.AccountScopeAnyOf
+	(*TrafficSelectionProto)(nil),        // 13: csar.v1.TrafficSelectionProto
+	(*TrafficRuleProto)(nil),             // 14: csar.v1.TrafficRuleProto
+	(*TrafficLimitsProto)(nil),           // 15: csar.v1.TrafficLimitsProto
+	(*VIPOverrideProto)(nil),             // 16: csar.v1.VIPOverrideProto
+	(*AdaptiveBackpressureProto)(nil),    // 17: csar.v1.AdaptiveBackpressureProto
+	(*ThrottlingPolicyProto)(nil),        // 18: csar.v1.ThrottlingPolicyProto
+	(*GlobalThrottleProto)(nil),          // 19: csar.v1.GlobalThrottleProto
+	(*AuthValidateConfigProto)(nil),      // 20: csar.v1.AuthValidateConfigProto
+	(*RetryConfigProto)(nil),             // 21: csar.v1.RetryConfigProto
+	(*RedactConfigProto)(nil),            // 22: csar.v1.RedactConfigProto
+	(*AuditCaptureConfigProto)(nil),      // 23: csar.v1.AuditCaptureConfigProto
+	(*CORSConfigProto)(nil),              // 24: csar.v1.CORSConfigProto
+	(*TenantConfigProto)(nil),            // 25: csar.v1.TenantConfigProto
+	(*CacheTTLRuleProto)(nil),            // 26: csar.v1.CacheTTLRuleProto
+	(*CacheKeyQueryConfigProto)(nil),     // 27: csar.v1.CacheKeyQueryConfigProto
+	(*CacheResponseTTLRuleProto)(nil),    // 28: csar.v1.CacheResponseTTLRuleProto
+	(*CacheResponseTagProto)(nil),        // 29: csar.v1.CacheResponseTagProto
+	(*CacheBypassHeaderProto)(nil),       // 30: csar.v1.CacheBypassHeaderProto
+	(*CacheBypassConfigProto)(nil),       // 31: csar.v1.CacheBypassConfigProto
+	(*CacheCoalesceConfigProto)(nil),     // 32: csar.v1.CacheCoalesceConfigProto
+	(*CacheConfigProto)(nil),             // 33: csar.v1.CacheConfigProto
+	(*CacheInvalidationConfigProto)(nil), // 34: csar.v1.CacheInvalidationConfigProto
+	(*AccessControlProto)(nil),           // 35: csar.v1.AccessControlProto
+	(*ResilienceConfigProto)(nil),        // 36: csar.v1.ResilienceConfigProto
+	(*CircuitBreakerProfileProto)(nil),   // 37: csar.v1.CircuitBreakerProfileProto
+	(*ProtocolPolicyProto)(nil),          // 38: csar.v1.ProtocolPolicyProto
+	(*DebugHeadersProto)(nil),            // 39: csar.v1.DebugHeadersProto
+	(*AuthzRouteConfigProto)(nil),        // 40: csar.v1.AuthzRouteConfigProto
+	(*QuotaAssignment)(nil),              // 41: csar.v1.QuotaAssignment
+	(*RouteQuota)(nil),                   // 42: csar.v1.RouteQuota
+	(*HealthReport)(nil),                 // 43: csar.v1.HealthReport
+	(*HealthAck)(nil),                    // 44: csar.v1.HealthAck
+	(*SSRFProtectionProto)(nil),          // 45: csar.v1.SSRFProtectionProto
+	nil,                                  // 46: csar.v1.SubscribeRequest.MetadataEntry
+	nil,                                  // 47: csar.v1.FullConfigSnapshot.CircuitBreakersEntry
+	nil,                                  // 48: csar.v1.FullConfigSnapshot.SecurityProfilesEntry
+	nil,                                  // 49: csar.v1.FullConfigSnapshot.ThrottlingPoliciesEntry
+	nil,                                  // 50: csar.v1.FullConfigSnapshot.CorsPoliciesEntry
+	nil,                                  // 51: csar.v1.FullConfigSnapshot.RetryPoliciesEntry
+	nil,                                  // 52: csar.v1.FullConfigSnapshot.RedactPoliciesEntry
+	nil,                                  // 53: csar.v1.FullConfigSnapshot.AuthValidatePoliciesEntry
+	nil,                                  // 54: csar.v1.FullConfigSnapshot.AuthzPoliciesEntry
+	nil,                                  // 55: csar.v1.FullConfigSnapshot.BackendTlsPoliciesEntry
+	nil,                                  // 56: csar.v1.FullConfigSnapshot.BackendPoolsEntry
+	nil,                                  // 57: csar.v1.FullConfigSnapshot.CachePoliciesEntry
+	nil,                                  // 58: csar.v1.FullConfigSnapshot.CacheInvalidationPoliciesEntry
+	nil,                                  // 59: csar.v1.FullConfigSnapshot.AuditCapturePoliciesEntry
+	nil,                                  // 60: csar.v1.FullConfigSnapshot.PolicyVersionsEntry
+	nil,                                  // 61: csar.v1.RouteConfig.HeadersEntry
+	nil,                                  // 62: csar.v1.TrafficSelectionProto.RequirePathEntry
+	nil,                                  // 63: csar.v1.TrafficSelectionProto.LimitsEntry
+	nil,                                  // 64: csar.v1.VIPOverrideProto.ValuesEntry
+	nil,                                  // 65: csar.v1.AuthValidateConfigProto.RequiredClaimsEntry
+	nil,                                  // 66: csar.v1.AuthValidateConfigProto.ForwardClaimsEntry
+	nil,                                  // 67: csar.v1.TenantConfigProto.BackendsEntry
+	nil,                                  // 68: csar.v1.QuotaAssignment.QuotasEntry
+	nil,                                  // 69: csar.v1.HealthReport.QueueDepthsEntry
+	nil,                                  // 70: csar.v1.HealthReport.MetadataEntry
+	(*durationpb.Duration)(nil),          // 71: google.protobuf.Duration
+	(*v1.ResponseCompression)(nil),       // 72: csar.config.v1.ResponseCompression
+	(*v11.RequestQuota)(nil),             // 73: csar.throttle.v1.RequestQuota
+	(*v1.AccountScopeAnyOf)(nil),         // 74: csar.config.v1.AccountScopeAnyOf
 }
 var file_proto_csar_v1_coordinator_proto_depIdxs = []int32{
-	43,  // 0: csar.v1.SubscribeRequest.metadata:type_name -> csar.v1.SubscribeRequest.MetadataEntry
+	46,  // 0: csar.v1.SubscribeRequest.metadata:type_name -> csar.v1.SubscribeRequest.MetadataEntry
 	4,   // 1: csar.v1.ConfigUpdate.route_snapshot:type_name -> csar.v1.RouteSnapshot
-	38,  // 2: csar.v1.ConfigUpdate.quota_assignment:type_name -> csar.v1.QuotaAssignment
+	41,  // 2: csar.v1.ConfigUpdate.quota_assignment:type_name -> csar.v1.QuotaAssignment
 	2,   // 3: csar.v1.ConfigUpdate.token_invalidation:type_name -> csar.v1.TokenInvalidation
 	3,   // 4: csar.v1.ConfigUpdate.full_config_snapshot:type_name -> csar.v1.FullConfigSnapshot
 	5,   // 5: csar.v1.FullConfigSnapshot.routes:type_name -> csar.v1.RouteConfig
-	44,  // 6: csar.v1.FullConfigSnapshot.circuit_breakers:type_name -> csar.v1.FullConfigSnapshot.CircuitBreakersEntry
-	45,  // 7: csar.v1.FullConfigSnapshot.security_profiles:type_name -> csar.v1.FullConfigSnapshot.SecurityProfilesEntry
-	46,  // 8: csar.v1.FullConfigSnapshot.throttling_policies:type_name -> csar.v1.FullConfigSnapshot.ThrottlingPoliciesEntry
-	47,  // 9: csar.v1.FullConfigSnapshot.cors_policies:type_name -> csar.v1.FullConfigSnapshot.CorsPoliciesEntry
-	48,  // 10: csar.v1.FullConfigSnapshot.retry_policies:type_name -> csar.v1.FullConfigSnapshot.RetryPoliciesEntry
-	49,  // 11: csar.v1.FullConfigSnapshot.redact_policies:type_name -> csar.v1.FullConfigSnapshot.RedactPoliciesEntry
-	50,  // 12: csar.v1.FullConfigSnapshot.auth_validate_policies:type_name -> csar.v1.FullConfigSnapshot.AuthValidatePoliciesEntry
-	51,  // 13: csar.v1.FullConfigSnapshot.authz_policies:type_name -> csar.v1.FullConfigSnapshot.AuthzPoliciesEntry
-	52,  // 14: csar.v1.FullConfigSnapshot.backend_tls_policies:type_name -> csar.v1.FullConfigSnapshot.BackendTlsPoliciesEntry
-	53,  // 15: csar.v1.FullConfigSnapshot.backend_pools:type_name -> csar.v1.FullConfigSnapshot.BackendPoolsEntry
-	54,  // 16: csar.v1.FullConfigSnapshot.cache_policies:type_name -> csar.v1.FullConfigSnapshot.CachePoliciesEntry
-	55,  // 17: csar.v1.FullConfigSnapshot.cache_invalidation_policies:type_name -> csar.v1.FullConfigSnapshot.CacheInvalidationPoliciesEntry
-	56,  // 18: csar.v1.FullConfigSnapshot.audit_capture_policies:type_name -> csar.v1.FullConfigSnapshot.AuditCapturePoliciesEntry
-	16,  // 19: csar.v1.FullConfigSnapshot.global_throttle:type_name -> csar.v1.GlobalThrottleProto
-	36,  // 20: csar.v1.FullConfigSnapshot.debug_headers:type_name -> csar.v1.DebugHeadersProto
-	32,  // 21: csar.v1.FullConfigSnapshot.global_access_control:type_name -> csar.v1.AccessControlProto
-	42,  // 22: csar.v1.FullConfigSnapshot.ssrf_protection:type_name -> csar.v1.SSRFProtectionProto
-	57,  // 23: csar.v1.FullConfigSnapshot.policy_versions:type_name -> csar.v1.FullConfigSnapshot.PolicyVersionsEntry
+	47,  // 6: csar.v1.FullConfigSnapshot.circuit_breakers:type_name -> csar.v1.FullConfigSnapshot.CircuitBreakersEntry
+	48,  // 7: csar.v1.FullConfigSnapshot.security_profiles:type_name -> csar.v1.FullConfigSnapshot.SecurityProfilesEntry
+	49,  // 8: csar.v1.FullConfigSnapshot.throttling_policies:type_name -> csar.v1.FullConfigSnapshot.ThrottlingPoliciesEntry
+	50,  // 9: csar.v1.FullConfigSnapshot.cors_policies:type_name -> csar.v1.FullConfigSnapshot.CorsPoliciesEntry
+	51,  // 10: csar.v1.FullConfigSnapshot.retry_policies:type_name -> csar.v1.FullConfigSnapshot.RetryPoliciesEntry
+	52,  // 11: csar.v1.FullConfigSnapshot.redact_policies:type_name -> csar.v1.FullConfigSnapshot.RedactPoliciesEntry
+	53,  // 12: csar.v1.FullConfigSnapshot.auth_validate_policies:type_name -> csar.v1.FullConfigSnapshot.AuthValidatePoliciesEntry
+	54,  // 13: csar.v1.FullConfigSnapshot.authz_policies:type_name -> csar.v1.FullConfigSnapshot.AuthzPoliciesEntry
+	55,  // 14: csar.v1.FullConfigSnapshot.backend_tls_policies:type_name -> csar.v1.FullConfigSnapshot.BackendTlsPoliciesEntry
+	56,  // 15: csar.v1.FullConfigSnapshot.backend_pools:type_name -> csar.v1.FullConfigSnapshot.BackendPoolsEntry
+	57,  // 16: csar.v1.FullConfigSnapshot.cache_policies:type_name -> csar.v1.FullConfigSnapshot.CachePoliciesEntry
+	58,  // 17: csar.v1.FullConfigSnapshot.cache_invalidation_policies:type_name -> csar.v1.FullConfigSnapshot.CacheInvalidationPoliciesEntry
+	59,  // 18: csar.v1.FullConfigSnapshot.audit_capture_policies:type_name -> csar.v1.FullConfigSnapshot.AuditCapturePoliciesEntry
+	19,  // 19: csar.v1.FullConfigSnapshot.global_throttle:type_name -> csar.v1.GlobalThrottleProto
+	39,  // 20: csar.v1.FullConfigSnapshot.debug_headers:type_name -> csar.v1.DebugHeadersProto
+	35,  // 21: csar.v1.FullConfigSnapshot.global_access_control:type_name -> csar.v1.AccessControlProto
+	45,  // 22: csar.v1.FullConfigSnapshot.ssrf_protection:type_name -> csar.v1.SSRFProtectionProto
+	60,  // 23: csar.v1.FullConfigSnapshot.policy_versions:type_name -> csar.v1.FullConfigSnapshot.PolicyVersionsEntry
 	5,   // 24: csar.v1.RouteSnapshot.routes:type_name -> csar.v1.RouteConfig
 	10,  // 25: csar.v1.RouteConfig.security:type_name -> csar.v1.SecurityConfigProto
 	12,  // 26: csar.v1.RouteConfig.traffic:type_name -> csar.v1.TrafficConfigProto
 	6,   // 27: csar.v1.RouteConfig.backend:type_name -> csar.v1.BackendConfigProto
 	10,  // 28: csar.v1.RouteConfig.securities:type_name -> csar.v1.SecurityConfigProto
 	12,  // 29: csar.v1.RouteConfig.traffic_config:type_name -> csar.v1.TrafficConfigProto
-	18,  // 30: csar.v1.RouteConfig.retry:type_name -> csar.v1.RetryConfigProto
-	19,  // 31: csar.v1.RouteConfig.redact:type_name -> csar.v1.RedactConfigProto
-	21,  // 32: csar.v1.RouteConfig.cors:type_name -> csar.v1.CORSConfigProto
-	22,  // 33: csar.v1.RouteConfig.tenant:type_name -> csar.v1.TenantConfigProto
-	30,  // 34: csar.v1.RouteConfig.cache:type_name -> csar.v1.CacheConfigProto
-	17,  // 35: csar.v1.RouteConfig.auth_validate:type_name -> csar.v1.AuthValidateConfigProto
-	32,  // 36: csar.v1.RouteConfig.access:type_name -> csar.v1.AccessControlProto
-	33,  // 37: csar.v1.RouteConfig.resilience:type_name -> csar.v1.ResilienceConfigProto
-	58,  // 38: csar.v1.RouteConfig.headers:type_name -> csar.v1.RouteConfig.HeadersEntry
-	35,  // 39: csar.v1.RouteConfig.protocol:type_name -> csar.v1.ProtocolPolicyProto
-	37,  // 40: csar.v1.RouteConfig.authz:type_name -> csar.v1.AuthzRouteConfigProto
-	31,  // 41: csar.v1.RouteConfig.cache_invalidate:type_name -> csar.v1.CacheInvalidationConfigProto
-	20,  // 42: csar.v1.RouteConfig.audit_capture:type_name -> csar.v1.AuditCaptureConfigProto
-	66,  // 43: csar.v1.RouteConfig.usage_budget_window:type_name -> google.protobuf.Duration
-	67,  // 44: csar.v1.RouteConfig.response_compression:type_name -> csar.config.v1.ResponseCompression
+	21,  // 30: csar.v1.RouteConfig.retry:type_name -> csar.v1.RetryConfigProto
+	22,  // 31: csar.v1.RouteConfig.redact:type_name -> csar.v1.RedactConfigProto
+	24,  // 32: csar.v1.RouteConfig.cors:type_name -> csar.v1.CORSConfigProto
+	25,  // 33: csar.v1.RouteConfig.tenant:type_name -> csar.v1.TenantConfigProto
+	33,  // 34: csar.v1.RouteConfig.cache:type_name -> csar.v1.CacheConfigProto
+	20,  // 35: csar.v1.RouteConfig.auth_validate:type_name -> csar.v1.AuthValidateConfigProto
+	35,  // 36: csar.v1.RouteConfig.access:type_name -> csar.v1.AccessControlProto
+	36,  // 37: csar.v1.RouteConfig.resilience:type_name -> csar.v1.ResilienceConfigProto
+	61,  // 38: csar.v1.RouteConfig.headers:type_name -> csar.v1.RouteConfig.HeadersEntry
+	38,  // 39: csar.v1.RouteConfig.protocol:type_name -> csar.v1.ProtocolPolicyProto
+	40,  // 40: csar.v1.RouteConfig.authz:type_name -> csar.v1.AuthzRouteConfigProto
+	34,  // 41: csar.v1.RouteConfig.cache_invalidate:type_name -> csar.v1.CacheInvalidationConfigProto
+	23,  // 42: csar.v1.RouteConfig.audit_capture:type_name -> csar.v1.AuditCaptureConfigProto
+	71,  // 43: csar.v1.RouteConfig.usage_budget_window:type_name -> google.protobuf.Duration
+	72,  // 44: csar.v1.RouteConfig.response_compression:type_name -> csar.config.v1.ResponseCompression
 	7,   // 45: csar.v1.BackendConfigProto.health_check:type_name -> csar.v1.HealthCheckConfigProto
 	8,   // 46: csar.v1.BackendConfigProto.tls:type_name -> csar.v1.BackendTLSConfigProto
-	66,  // 47: csar.v1.BackendConfigProto.timeout:type_name -> google.protobuf.Duration
-	66,  // 48: csar.v1.HealthCheckConfigProto.interval:type_name -> google.protobuf.Duration
-	66,  // 49: csar.v1.HealthCheckConfigProto.timeout:type_name -> google.protobuf.Duration
-	66,  // 50: csar.v1.BackendPoolConfigProto.dial_timeout:type_name -> google.protobuf.Duration
-	66,  // 51: csar.v1.BackendPoolConfigProto.tls_handshake_timeout:type_name -> google.protobuf.Duration
-	66,  // 52: csar.v1.BackendPoolConfigProto.response_header_timeout:type_name -> google.protobuf.Duration
-	66,  // 53: csar.v1.BackendPoolConfigProto.idle_conn_timeout:type_name -> google.protobuf.Duration
-	66,  // 54: csar.v1.BackendPoolConfigProto.expect_continue_timeout:type_name -> google.protobuf.Duration
-	66,  // 55: csar.v1.TrafficConfigProto.max_wait:type_name -> google.protobuf.Duration
-	13,  // 56: csar.v1.TrafficConfigProto.vip_overrides:type_name -> csar.v1.VIPOverrideProto
-	14,  // 57: csar.v1.TrafficConfigProto.adaptive_backpressure:type_name -> csar.v1.AdaptiveBackpressureProto
-	68,  // 58: csar.v1.TrafficConfigProto.quotas:type_name -> csar.throttle.v1.RequestQuota
-	59,  // 59: csar.v1.VIPOverrideProto.values:type_name -> csar.v1.VIPOverrideProto.ValuesEntry
-	66,  // 60: csar.v1.ThrottlingPolicyProto.max_wait:type_name -> google.protobuf.Duration
-	13,  // 61: csar.v1.ThrottlingPolicyProto.vip_overrides:type_name -> csar.v1.VIPOverrideProto
-	68,  // 62: csar.v1.ThrottlingPolicyProto.quotas:type_name -> csar.throttle.v1.RequestQuota
-	66,  // 63: csar.v1.GlobalThrottleProto.max_wait:type_name -> google.protobuf.Duration
-	66,  // 64: csar.v1.AuthValidateConfigProto.cache_ttl:type_name -> google.protobuf.Duration
-	60,  // 65: csar.v1.AuthValidateConfigProto.required_claims:type_name -> csar.v1.AuthValidateConfigProto.RequiredClaimsEntry
-	61,  // 66: csar.v1.AuthValidateConfigProto.forward_claims:type_name -> csar.v1.AuthValidateConfigProto.ForwardClaimsEntry
-	11,  // 67: csar.v1.AuthValidateConfigProto.issue_tokens:type_name -> csar.v1.IssueTokenConfigProto
-	17,  // 68: csar.v1.AuthValidateConfigProto.methods:type_name -> csar.v1.AuthValidateConfigProto
-	69,  // 69: csar.v1.AuthValidateConfigProto.account_scope_any_of:type_name -> csar.config.v1.AccountScopeAnyOf
-	66,  // 70: csar.v1.RetryConfigProto.backoff:type_name -> google.protobuf.Duration
-	66,  // 71: csar.v1.RetryConfigProto.max_backoff:type_name -> google.protobuf.Duration
-	66,  // 72: csar.v1.RetryConfigProto.max_internal_wait:type_name -> google.protobuf.Duration
-	62,  // 73: csar.v1.TenantConfigProto.backends:type_name -> csar.v1.TenantConfigProto.BackendsEntry
-	66,  // 74: csar.v1.CacheTTLRuleProto.ttl:type_name -> google.protobuf.Duration
-	66,  // 75: csar.v1.CacheResponseTTLRuleProto.ttl:type_name -> google.protobuf.Duration
-	27,  // 76: csar.v1.CacheBypassConfigProto.headers:type_name -> csar.v1.CacheBypassHeaderProto
-	66,  // 77: csar.v1.CacheCoalesceConfigProto.wait:type_name -> google.protobuf.Duration
-	66,  // 78: csar.v1.CacheConfigProto.ttl:type_name -> google.protobuf.Duration
-	66,  // 79: csar.v1.CacheConfigProto.operation_timeout:type_name -> google.protobuf.Duration
-	23,  // 80: csar.v1.CacheConfigProto.ttl_rules:type_name -> csar.v1.CacheTTLRuleProto
-	24,  // 81: csar.v1.CacheConfigProto.key_query:type_name -> csar.v1.CacheKeyQueryConfigProto
-	66,  // 82: csar.v1.CacheConfigProto.stale_if_error:type_name -> google.protobuf.Duration
-	66,  // 83: csar.v1.CacheConfigProto.stale_while_revalidate:type_name -> google.protobuf.Duration
-	25,  // 84: csar.v1.CacheConfigProto.response_ttl_rules:type_name -> csar.v1.CacheResponseTTLRuleProto
-	26,  // 85: csar.v1.CacheConfigProto.response_tags:type_name -> csar.v1.CacheResponseTagProto
-	28,  // 86: csar.v1.CacheConfigProto.bypass:type_name -> csar.v1.CacheBypassConfigProto
-	29,  // 87: csar.v1.CacheConfigProto.coalesce:type_name -> csar.v1.CacheCoalesceConfigProto
-	66,  // 88: csar.v1.CacheInvalidationConfigProto.operation_timeout:type_name -> google.protobuf.Duration
-	66,  // 89: csar.v1.CacheInvalidationConfigProto.debounce:type_name -> google.protobuf.Duration
-	66,  // 90: csar.v1.CircuitBreakerProfileProto.interval:type_name -> google.protobuf.Duration
-	66,  // 91: csar.v1.CircuitBreakerProfileProto.timeout:type_name -> google.protobuf.Duration
-	37,  // 92: csar.v1.AuthzRouteConfigProto.any_of:type_name -> csar.v1.AuthzRouteConfigProto
-	63,  // 93: csar.v1.QuotaAssignment.quotas:type_name -> csar.v1.QuotaAssignment.QuotasEntry
-	64,  // 94: csar.v1.HealthReport.queue_depths:type_name -> csar.v1.HealthReport.QueueDepthsEntry
-	65,  // 95: csar.v1.HealthReport.metadata:type_name -> csar.v1.HealthReport.MetadataEntry
-	34,  // 96: csar.v1.FullConfigSnapshot.CircuitBreakersEntry.value:type_name -> csar.v1.CircuitBreakerProfileProto
-	10,  // 97: csar.v1.FullConfigSnapshot.SecurityProfilesEntry.value:type_name -> csar.v1.SecurityConfigProto
-	15,  // 98: csar.v1.FullConfigSnapshot.ThrottlingPoliciesEntry.value:type_name -> csar.v1.ThrottlingPolicyProto
-	21,  // 99: csar.v1.FullConfigSnapshot.CorsPoliciesEntry.value:type_name -> csar.v1.CORSConfigProto
-	18,  // 100: csar.v1.FullConfigSnapshot.RetryPoliciesEntry.value:type_name -> csar.v1.RetryConfigProto
-	19,  // 101: csar.v1.FullConfigSnapshot.RedactPoliciesEntry.value:type_name -> csar.v1.RedactConfigProto
-	17,  // 102: csar.v1.FullConfigSnapshot.AuthValidatePoliciesEntry.value:type_name -> csar.v1.AuthValidateConfigProto
-	37,  // 103: csar.v1.FullConfigSnapshot.AuthzPoliciesEntry.value:type_name -> csar.v1.AuthzRouteConfigProto
-	8,   // 104: csar.v1.FullConfigSnapshot.BackendTlsPoliciesEntry.value:type_name -> csar.v1.BackendTLSConfigProto
-	9,   // 105: csar.v1.FullConfigSnapshot.BackendPoolsEntry.value:type_name -> csar.v1.BackendPoolConfigProto
-	30,  // 106: csar.v1.FullConfigSnapshot.CachePoliciesEntry.value:type_name -> csar.v1.CacheConfigProto
-	31,  // 107: csar.v1.FullConfigSnapshot.CacheInvalidationPoliciesEntry.value:type_name -> csar.v1.CacheInvalidationConfigProto
-	20,  // 108: csar.v1.FullConfigSnapshot.AuditCapturePoliciesEntry.value:type_name -> csar.v1.AuditCaptureConfigProto
-	39,  // 109: csar.v1.QuotaAssignment.QuotasEntry.value:type_name -> csar.v1.RouteQuota
-	0,   // 110: csar.v1.CoordinatorService.Subscribe:input_type -> csar.v1.SubscribeRequest
-	40,  // 111: csar.v1.CoordinatorService.ReportHealth:input_type -> csar.v1.HealthReport
-	1,   // 112: csar.v1.CoordinatorService.Subscribe:output_type -> csar.v1.ConfigUpdate
-	41,  // 113: csar.v1.CoordinatorService.ReportHealth:output_type -> csar.v1.HealthAck
-	112, // [112:114] is the sub-list for method output_type
-	110, // [110:112] is the sub-list for method input_type
-	110, // [110:110] is the sub-list for extension type_name
-	110, // [110:110] is the sub-list for extension extendee
-	0,   // [0:110] is the sub-list for field type_name
+	71,  // 47: csar.v1.BackendConfigProto.timeout:type_name -> google.protobuf.Duration
+	71,  // 48: csar.v1.HealthCheckConfigProto.interval:type_name -> google.protobuf.Duration
+	71,  // 49: csar.v1.HealthCheckConfigProto.timeout:type_name -> google.protobuf.Duration
+	71,  // 50: csar.v1.BackendPoolConfigProto.dial_timeout:type_name -> google.protobuf.Duration
+	71,  // 51: csar.v1.BackendPoolConfigProto.tls_handshake_timeout:type_name -> google.protobuf.Duration
+	71,  // 52: csar.v1.BackendPoolConfigProto.response_header_timeout:type_name -> google.protobuf.Duration
+	71,  // 53: csar.v1.BackendPoolConfigProto.idle_conn_timeout:type_name -> google.protobuf.Duration
+	71,  // 54: csar.v1.BackendPoolConfigProto.expect_continue_timeout:type_name -> google.protobuf.Duration
+	71,  // 55: csar.v1.TrafficConfigProto.max_wait:type_name -> google.protobuf.Duration
+	16,  // 56: csar.v1.TrafficConfigProto.vip_overrides:type_name -> csar.v1.VIPOverrideProto
+	17,  // 57: csar.v1.TrafficConfigProto.adaptive_backpressure:type_name -> csar.v1.AdaptiveBackpressureProto
+	73,  // 58: csar.v1.TrafficConfigProto.quotas:type_name -> csar.throttle.v1.RequestQuota
+	13,  // 59: csar.v1.TrafficConfigProto.selection:type_name -> csar.v1.TrafficSelectionProto
+	62,  // 60: csar.v1.TrafficSelectionProto.require_path:type_name -> csar.v1.TrafficSelectionProto.RequirePathEntry
+	71,  // 61: csar.v1.TrafficSelectionProto.max_age:type_name -> google.protobuf.Duration
+	14,  // 62: csar.v1.TrafficSelectionProto.rules:type_name -> csar.v1.TrafficRuleProto
+	63,  // 63: csar.v1.TrafficSelectionProto.limits:type_name -> csar.v1.TrafficSelectionProto.LimitsEntry
+	64,  // 64: csar.v1.VIPOverrideProto.values:type_name -> csar.v1.VIPOverrideProto.ValuesEntry
+	71,  // 65: csar.v1.ThrottlingPolicyProto.max_wait:type_name -> google.protobuf.Duration
+	16,  // 66: csar.v1.ThrottlingPolicyProto.vip_overrides:type_name -> csar.v1.VIPOverrideProto
+	73,  // 67: csar.v1.ThrottlingPolicyProto.quotas:type_name -> csar.throttle.v1.RequestQuota
+	71,  // 68: csar.v1.GlobalThrottleProto.max_wait:type_name -> google.protobuf.Duration
+	71,  // 69: csar.v1.AuthValidateConfigProto.cache_ttl:type_name -> google.protobuf.Duration
+	65,  // 70: csar.v1.AuthValidateConfigProto.required_claims:type_name -> csar.v1.AuthValidateConfigProto.RequiredClaimsEntry
+	66,  // 71: csar.v1.AuthValidateConfigProto.forward_claims:type_name -> csar.v1.AuthValidateConfigProto.ForwardClaimsEntry
+	11,  // 72: csar.v1.AuthValidateConfigProto.issue_tokens:type_name -> csar.v1.IssueTokenConfigProto
+	20,  // 73: csar.v1.AuthValidateConfigProto.methods:type_name -> csar.v1.AuthValidateConfigProto
+	74,  // 74: csar.v1.AuthValidateConfigProto.account_scope_any_of:type_name -> csar.config.v1.AccountScopeAnyOf
+	71,  // 75: csar.v1.RetryConfigProto.backoff:type_name -> google.protobuf.Duration
+	71,  // 76: csar.v1.RetryConfigProto.max_backoff:type_name -> google.protobuf.Duration
+	71,  // 77: csar.v1.RetryConfigProto.max_internal_wait:type_name -> google.protobuf.Duration
+	67,  // 78: csar.v1.TenantConfigProto.backends:type_name -> csar.v1.TenantConfigProto.BackendsEntry
+	71,  // 79: csar.v1.CacheTTLRuleProto.ttl:type_name -> google.protobuf.Duration
+	71,  // 80: csar.v1.CacheResponseTTLRuleProto.ttl:type_name -> google.protobuf.Duration
+	30,  // 81: csar.v1.CacheBypassConfigProto.headers:type_name -> csar.v1.CacheBypassHeaderProto
+	71,  // 82: csar.v1.CacheCoalesceConfigProto.wait:type_name -> google.protobuf.Duration
+	71,  // 83: csar.v1.CacheConfigProto.ttl:type_name -> google.protobuf.Duration
+	71,  // 84: csar.v1.CacheConfigProto.operation_timeout:type_name -> google.protobuf.Duration
+	26,  // 85: csar.v1.CacheConfigProto.ttl_rules:type_name -> csar.v1.CacheTTLRuleProto
+	27,  // 86: csar.v1.CacheConfigProto.key_query:type_name -> csar.v1.CacheKeyQueryConfigProto
+	71,  // 87: csar.v1.CacheConfigProto.stale_if_error:type_name -> google.protobuf.Duration
+	71,  // 88: csar.v1.CacheConfigProto.stale_while_revalidate:type_name -> google.protobuf.Duration
+	28,  // 89: csar.v1.CacheConfigProto.response_ttl_rules:type_name -> csar.v1.CacheResponseTTLRuleProto
+	29,  // 90: csar.v1.CacheConfigProto.response_tags:type_name -> csar.v1.CacheResponseTagProto
+	31,  // 91: csar.v1.CacheConfigProto.bypass:type_name -> csar.v1.CacheBypassConfigProto
+	32,  // 92: csar.v1.CacheConfigProto.coalesce:type_name -> csar.v1.CacheCoalesceConfigProto
+	71,  // 93: csar.v1.CacheInvalidationConfigProto.operation_timeout:type_name -> google.protobuf.Duration
+	71,  // 94: csar.v1.CacheInvalidationConfigProto.debounce:type_name -> google.protobuf.Duration
+	71,  // 95: csar.v1.CircuitBreakerProfileProto.interval:type_name -> google.protobuf.Duration
+	71,  // 96: csar.v1.CircuitBreakerProfileProto.timeout:type_name -> google.protobuf.Duration
+	40,  // 97: csar.v1.AuthzRouteConfigProto.any_of:type_name -> csar.v1.AuthzRouteConfigProto
+	68,  // 98: csar.v1.QuotaAssignment.quotas:type_name -> csar.v1.QuotaAssignment.QuotasEntry
+	69,  // 99: csar.v1.HealthReport.queue_depths:type_name -> csar.v1.HealthReport.QueueDepthsEntry
+	70,  // 100: csar.v1.HealthReport.metadata:type_name -> csar.v1.HealthReport.MetadataEntry
+	37,  // 101: csar.v1.FullConfigSnapshot.CircuitBreakersEntry.value:type_name -> csar.v1.CircuitBreakerProfileProto
+	10,  // 102: csar.v1.FullConfigSnapshot.SecurityProfilesEntry.value:type_name -> csar.v1.SecurityConfigProto
+	18,  // 103: csar.v1.FullConfigSnapshot.ThrottlingPoliciesEntry.value:type_name -> csar.v1.ThrottlingPolicyProto
+	24,  // 104: csar.v1.FullConfigSnapshot.CorsPoliciesEntry.value:type_name -> csar.v1.CORSConfigProto
+	21,  // 105: csar.v1.FullConfigSnapshot.RetryPoliciesEntry.value:type_name -> csar.v1.RetryConfigProto
+	22,  // 106: csar.v1.FullConfigSnapshot.RedactPoliciesEntry.value:type_name -> csar.v1.RedactConfigProto
+	20,  // 107: csar.v1.FullConfigSnapshot.AuthValidatePoliciesEntry.value:type_name -> csar.v1.AuthValidateConfigProto
+	40,  // 108: csar.v1.FullConfigSnapshot.AuthzPoliciesEntry.value:type_name -> csar.v1.AuthzRouteConfigProto
+	8,   // 109: csar.v1.FullConfigSnapshot.BackendTlsPoliciesEntry.value:type_name -> csar.v1.BackendTLSConfigProto
+	9,   // 110: csar.v1.FullConfigSnapshot.BackendPoolsEntry.value:type_name -> csar.v1.BackendPoolConfigProto
+	33,  // 111: csar.v1.FullConfigSnapshot.CachePoliciesEntry.value:type_name -> csar.v1.CacheConfigProto
+	34,  // 112: csar.v1.FullConfigSnapshot.CacheInvalidationPoliciesEntry.value:type_name -> csar.v1.CacheInvalidationConfigProto
+	23,  // 113: csar.v1.FullConfigSnapshot.AuditCapturePoliciesEntry.value:type_name -> csar.v1.AuditCaptureConfigProto
+	15,  // 114: csar.v1.TrafficSelectionProto.LimitsEntry.value:type_name -> csar.v1.TrafficLimitsProto
+	42,  // 115: csar.v1.QuotaAssignment.QuotasEntry.value:type_name -> csar.v1.RouteQuota
+	0,   // 116: csar.v1.CoordinatorService.Subscribe:input_type -> csar.v1.SubscribeRequest
+	43,  // 117: csar.v1.CoordinatorService.ReportHealth:input_type -> csar.v1.HealthReport
+	1,   // 118: csar.v1.CoordinatorService.Subscribe:output_type -> csar.v1.ConfigUpdate
+	44,  // 119: csar.v1.CoordinatorService.ReportHealth:output_type -> csar.v1.HealthAck
+	118, // [118:120] is the sub-list for method output_type
+	116, // [116:118] is the sub-list for method input_type
+	116, // [116:116] is the sub-list for extension type_name
+	116, // [116:116] is the sub-list for extension extendee
+	0,   // [0:116] is the sub-list for field type_name
 }
 
 func init() { file_proto_csar_v1_coordinator_proto_init() }
@@ -4728,14 +4991,14 @@ func file_proto_csar_v1_coordinator_proto_init() {
 	}
 	file_proto_csar_v1_coordinator_proto_msgTypes[3].OneofWrappers = []any{}
 	file_proto_csar_v1_coordinator_proto_msgTypes[5].OneofWrappers = []any{}
-	file_proto_csar_v1_coordinator_proto_msgTypes[42].OneofWrappers = []any{}
+	file_proto_csar_v1_coordinator_proto_msgTypes[45].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_csar_v1_coordinator_proto_rawDesc), len(file_proto_csar_v1_coordinator_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   66,
+			NumMessages:   71,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

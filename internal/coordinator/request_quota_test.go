@@ -80,3 +80,56 @@ func TestRequestQuotaSurvivesStoreWireAndCapability(t *testing.T) {
 	}
 
 }
+
+func TestSelectorSnapshotRequiresCapableReceiver(t *testing.T) {
+	sel := &config.TrafficSelection{Selector: config.TrafficSelector{Scope: "path.id", Default: "base", RequirePath: map[string]string{"market": "one"}, Attribute: config.TrafficAttribute{Source: "service_observation", Name: "plan", Subject: "svc:test", MaxAge: config.Duration{Duration: time.Hour}}, Rules: []config.TrafficRule{{Priority: 4, Profile: "paid", When: config.TrafficMatch{ValueIn: []string{"PLUS"}}}}}, Limits: map[string][]int{"base": {1}, "paid": {5}}}
+	traffic := &config.TrafficConfig{Selection: sel, Quotas: []config.RequestQuota{{Key: "read:{path.id}", Name: "day", Requests: 1, Window: config.Duration{Duration: time.Hour}}}, Key: "read:{path.id}", Backend: "redis", Burst: 1, RPS: 1}
+	const path = "/{market}/{id}"
+	cfg := &config.Config{Paths: map[string]config.PathConfig{path: {"get": {Backend: config.BackendConfig{TargetURL: "https://reports"}, Traffic: traffic, AuthValidate: &config.AuthValidateConfig{Mode: "jwt", RequiredClaims: map[string]string{"sub": "svc:test"}}}}}}
+	b, err := json.Marshal(configsource.ConfigToRouteEntries(cfg)["GET:"+path])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var entry statestore.RouteEntry
+	if err = json.Unmarshal(b, &entry); err != nil {
+		t.Fatal(err)
+	}
+	store := statestore.NewMemoryStore()
+	defer store.Close()
+	if err = store.PutRoute(t.Context(), entry); err != nil {
+		t.Fatal(err)
+	}
+	c := New(store, newTestLogger())
+	c.SetTopLevelConfig(cfg)
+	stream := &snapshotRecorder{}
+	caps := map[string]string{config.RequestQuotaCapability: "1"}
+	if status.Code(c.sendFullConfigSnapshot(stream, caps)) != codes.FailedPrecondition {
+		t.Fatal("old subscriber accepted")
+	}
+	caps[config.TrafficSelectorCapability] = "1"
+	if err = c.sendFullConfigSnapshot(stream, caps); err != nil {
+		t.Fatal(err)
+	}
+	data, err := proto.Marshal(stream.last.GetFullConfigSnapshot())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var msg csarv1.FullConfigSnapshot
+	if err = proto.Unmarshal(data, &msg); err != nil {
+		t.Fatal(err)
+	}
+	got := protoconv.FullSnapshotToConfig(&msg)
+	if !reflect.DeepEqual(got.Paths[path]["get"].Traffic.Selection, sel) {
+		t.Fatal("lost selection")
+	}
+	if err = got.ValidateRequestQuotas(); err != nil {
+		t.Fatal(err)
+	}
+	if err = got.CheckPolicySnapshot(cfg.RequiredCapabilities()); err != nil {
+		t.Fatal(err)
+	}
+	delete(got.PolicyVersions, config.TrafficSelectorCapability)
+	if got.CheckPolicySnapshot(cfg.RequiredCapabilities()) == nil {
+		t.Fatal("versionless reload")
+	}
+}

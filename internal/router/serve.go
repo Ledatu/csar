@@ -59,6 +59,7 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	req = consumeObservation(req, rt.config.Traffic)
 	state := &auditRequestState{stage: "authentication", operationID: uuid.NewString()}
 	req = req.WithContext(context.WithValue(req.Context(), auditRequestKey{}, state))
 	gatewayctx.StripTrusted(req.Header)
@@ -218,6 +219,15 @@ func (r *Router) serveAfterAuth(w http.ResponseWriter, req *http.Request, rt *ro
 		return
 	}
 	auditStage(req, "security")
+	if t := rt.config.Traffic; t != nil && t.Selection != nil {
+		ctx, err := trafficContext(req.Context(), t.Selection)
+		if err != nil {
+			w.Header().Set(apierror.DispatchHeader, apierror.NotDispatched)
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		req = req.WithContext(ctx)
+	}
 	// Step 0b-0: Inject static headers from x-csar-headers.
 	// These are fixed per-route headers like User-Agent or x-client-secret
 	// that don't need KMS decryption.
