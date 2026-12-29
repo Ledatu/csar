@@ -17,9 +17,11 @@ type RequestQuota = requestquota.Policy
 
 // All windows are checked before charging any. Redis TIME, rather than router
 // clocks, defines rolling windows; policy changes do not rename stored keys.
-var requestQuotaScript = redis.NewScript(`
+const quotaClock = `
 local clock = redis.call('TIME')
 local now = tonumber(clock[1])*1000 + math.floor(tonumber(clock[2])/1000)
+`
+const quotaAdmission = `
 local retry = 0
 for i,key in ipairs(KEYS) do
  local window = tonumber(ARGV[2*i])
@@ -48,7 +50,36 @@ for i,key in ipairs(KEYS) do
  redis.call('PEXPIRE',key,86400000)
 end
 return 0
-`)
+`
+
+var requestQuotaScript = redis.NewScript(quotaClock + quotaAdmission)
+
+// An extra same-slot watermark protects against stale deliveries across
+// replicas. Keep the ordinary script and its arguments unchanged for all
+// routes without a service observation.
+var observedQuotaScript = redis.NewScript(quotaClock + `
+local stamp = table.remove(KEYS)
+local pos = #KEYS * 2 + 2
+local at = tonumber(ARGV[pos])
+local ttl = tonumber(ARGV[pos+1])
+local value = ARGV[pos+2]
+if at <= now+5000 and at+ttl > now then
+ local prev = redis.call('HMGET', stamp, 'at', 'value')
+ local last = tonumber(prev[1]) or 0
+ if last < at then
+  redis.call('HSET', stamp, 'at', ARGV[pos], 'value', value)
+  redis.call('PEXPIRE', stamp, at+ttl-now)
+ elseif last == at and prev[2] ~= value then
+  redis.call('HSET', stamp, 'value', '!')
+  value = ''
+ elseif last > at then
+  value = ''
+ end
+ if value ~= '' then
+  for i=1,#KEYS do ARGV[2*i+1] = ARGV[pos+2+i] end
+ end
+end
+` + quotaAdmission)
 
 func (dt *DynamicThrottler) SetQuotas(client *redis.Client, quotas []RequestQuota) error {
 	if err := requestquota.Validate(quotas); err != nil {
@@ -95,9 +126,27 @@ func (dt *DynamicThrottler) evaluateQuotas(ctx context.Context, charge bool) err
 		keys = append(keys, dt.keyPrefix+"{request-quota:"+digest+"}:"+q.Name)
 		args = append(args, q.Window.Milliseconds(), q.Requests)
 	}
+	script := requestQuotaScript
+	if sel, ok := ctx.Value(selectionKey{}).(Selection); ok {
+		if len(sel.Capacities) != len(dt.quotas) {
+			return fmt.Errorf("%w: invalid quota selection", ErrBackendUnavailable)
+		}
+		if sel.Attribute == "" {
+			for i, n := range sel.Capacities {
+				args[2*i+2] = n
+			}
+		} else {
+			script = observedQuotaScript
+			keys = append(keys, dt.keyPrefix+"{request-quota:"+digest+"}:@observed:"+sel.Attribute)
+			args = append(args, sel.ObservedAt, sel.MaxAge.Milliseconds(), sel.Value)
+			for _, n := range sel.Capacities {
+				args = append(args, n)
+			}
+		}
+	}
 	bounded, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
-	wait, err := requestQuotaScript.Run(bounded, dt.quotaClient, keys, args...).Int64()
+	wait, err := script.Run(bounded, dt.quotaClient, keys, args...).Int64()
 	if err != nil {
 		return fmt.Errorf("%w: request quota: %w", ErrBackendUnavailable, err)
 	}

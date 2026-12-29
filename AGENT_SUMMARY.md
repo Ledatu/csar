@@ -538,3 +538,17 @@ Upgrade routers and coordinators before publishing routes with this field.
 BackendConfigProto tag 10 carries the value. The snapshot capability is
 csar.backend_tls_name_version=1. Use a matching helper to compile manifests.
 Remove the route override before reverting binaries.
+
+## Scoped traffic selection
+
+A route can bind a named traffic_selectors entry and profiles to existing
+throttling policies. Only rolling capacities vary. Keys, windows, Redis pacing,
+retry and backpressure stay identical. Verify the canonical path UUID and
+optional exact path predicates before credential injection. Selection uses
+scope, verified JWT string claims or the pinned STS owner's short-lived
+X-CSAR-Traffic-Observation v1. Consume and strip that field before audit and
+at proxy boundaries. Redis checks age and the latest observation in the
+quota slot on precheck and charge. Default admission is conservative.
+Upgrade routers and coordinators before senders or policy activation.
+New snapshots require csar.traffic_selector_version=1. Ordinary policies
+keep their existing script, keys and wire fields.

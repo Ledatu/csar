@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/ledatu/csar/internal/requestquota"
 )
@@ -16,11 +17,17 @@ type RequestQuota struct {
 }
 
 func (c *Config) ValidateRequestQuotas() error {
-	seen := map[string]RequestQuota{}
+	seen := map[string]quotaDefinition{}
 	for path, methods := range c.Paths {
 		for method := range methods {
 			t := methods[method].Traffic
-			if t == nil || len(t.Quotas) == 0 {
+			if t == nil {
+				continue
+			}
+			if err := t.validateSelection(path, methods[method].AuthValidate); err != nil {
+				return fmt.Errorf("%s %s: %w", method, path, err)
+			}
+			if len(t.Quotas) == 0 {
 				continue
 			}
 			if t.Backend != "redis" || t.Key == "" || len(t.VIPOverrides) > 0 || len(t.ExcludeIPs) > 0 {
@@ -43,11 +50,12 @@ func (c *Config) ValidateRequestQuotas() error {
 			if err := requestquota.Validate(policies); err != nil {
 				return fmt.Errorf("route %s %s: %w", method, path, err)
 			}
-			for _, q := range t.Quotas {
-				if prior, ok := seen[q.Name]; ok && prior != q {
+			for i, q := range t.Quotas {
+				d := t.definition(i)
+				if prior, ok := seen[q.Name]; ok && !reflect.DeepEqual(prior, d) {
 					return fmt.Errorf("request quota %s has conflicting limits", q.Name)
 				}
-				seen[q.Name] = q
+				seen[q.Name] = d
 			}
 		}
 	}

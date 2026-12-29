@@ -6,6 +6,11 @@ import "fmt"
 // ThrottlingPolicy from throttling_policies. Inline fields override policy
 // values (shallow merge). Must be called after Load / before Validate.
 func (c *Config) ResolveThrottlePolicies() error {
+	for name, s := range c.TrafficSelectors {
+		if err := s.Validate(); err != nil {
+			return fmt.Errorf("traffic selector %s: %w", name, err)
+		}
+	}
 	for name := range c.ThrottlingPolicies {
 		policy := c.ThrottlingPolicies[name]
 		if err := normalizeRate(&policy.RPS, &policy.Requests, &policy.Period); err != nil {
@@ -26,6 +31,11 @@ func (c *Config) ResolveThrottlePolicies() error {
 			}
 			if err := normalizeRate(&route.Traffic.RPS, &route.Traffic.Requests, &route.Traffic.Period); err != nil {
 				return fmt.Errorf("path %s method %s: x-csar-traffic: %w", path, method, err)
+			}
+			if route.Traffic.Selector != "" || route.Traffic.Profiles != nil {
+				if err := c.resolveSelection(route.Traffic); err != nil {
+					return fmt.Errorf("%s %s: %w", method, path, err)
+				}
 			}
 			if route.Traffic.Use == "" {
 				continue

@@ -72,6 +72,9 @@ func mergeConfigs(base, overlay *Config, overlayFile string) error {
 		return err
 	}
 
+	if err := mergeMap(base.TrafficSelectors, overlay.TrafficSelectors, &base.TrafficSelectors, overlayFile, "traffic_selectors"); err != nil {
+		return err
+	}
 	// ThrottlingPolicies
 	if err := mergeMap(base.ThrottlingPolicies, overlay.ThrottlingPolicies, &base.ThrottlingPolicies, overlayFile, "throttling_policies"); err != nil {
 		return err

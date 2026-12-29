@@ -130,6 +130,7 @@ type Config struct {
 	// CircuitBreakers defines named circuit breaker profiles.
 	CircuitBreakers map[string]CircuitBreakerProfile `yaml:"circuit_breakers,omitempty" json:"circuit_breakers,omitempty"`
 
+	TrafficSelectors map[string]TrafficSelector `yaml:"traffic_selectors,omitempty" json:"traffic_selectors,omitempty"`
 	// ThrottlingPolicies defines named, reusable throttling configurations.
 	// Routes reference them via x-csar-traffic: "policy_name" or x-csar-traffic.use: "policy_name".
 	// Inline fields on the route override policy defaults (shallow merge).
@@ -683,7 +684,10 @@ type YandexKMSConfig struct {
 //	x-csar-traffic: { rps: 10, burst: 20, ... }       # inline object
 //	x-csar-traffic: { use: "heavy-task", max_wait: "60s" }  # policy ref + overrides
 type TrafficConfig struct {
-	Quotas []RequestQuota `yaml:"quotas,omitempty" json:"quotas,omitempty"`
+	Selector  string            `yaml:"selector,omitempty" json:"selector,omitempty"`
+	Profiles  map[string]string `yaml:"profiles,omitempty" json:"profiles,omitempty"`
+	Selection *TrafficSelection `yaml:"selection,omitempty" json:"selection,omitempty"`
+	Quotas    []RequestQuota    `yaml:"quotas,omitempty" json:"quotas,omitempty"`
 	// Use is an optional reference to a named throttling_policies entry.
 	// When set, all other fields are inherited from the policy; any
 	// inline fields override the policy's values (shallow merge).
@@ -753,6 +757,15 @@ func (tc *TrafficConfig) UnmarshalYAML(value *yaml.Node) error {
 	var alias trafficAlias
 	if err := value.Decode(&alias); err != nil {
 		return err
+	}
+	if alias.Selector != "" || alias.Profiles != nil {
+		var fields map[string]any
+		if err := value.Decode(&fields); err != nil {
+			return err
+		}
+		if len(fields) != 2 || fields["selector"] == nil || fields["profiles"] == nil {
+			return fmt.Errorf("selector requires only selector and profiles")
+		}
 	}
 	if err := validateRateSyntax(value, "rps"); err != nil {
 		return err

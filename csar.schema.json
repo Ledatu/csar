@@ -56,6 +56,10 @@
       "description": "Named circuit breaker profiles referenced by x-csar-resilience.circuit_breaker.",
       "additionalProperties": { "$ref": "#/$defs/CircuitBreakerProfile" }
     },
+    "traffic_selectors": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/TrafficSelector" }
+    },
     "throttling_policies": {
       "type": "object",
       "description": "Named reusable throttling configurations. Routes reference them via x-csar-traffic: \"policy_name\" or x-csar-traffic.use.",
@@ -688,12 +692,52 @@
         "window": { "type": "string" }
       }
     },
+    "TrafficSelector": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scope", "default", "rules"],
+      "properties": {
+        "scope": { "type": "string", "pattern": "^path[.][a-zA-Z0-9_]+$" },
+        "require_path": { "type": "object", "additionalProperties": { "type": "string" } },
+        "default": { "type": "string" },
+        "attribute": {
+          "type": "object", "required": ["name", "source"], "additionalProperties": false,
+          "properties": {
+            "source": { "enum": ["service_observation", "claim"] },
+            "name": { "type": "string" }, "subject": { "type": "string" },
+            "max_age": { "type": "string" }
+          }
+        },
+        "rules": {
+          "type": "array", "minItems": 1, "maxItems": 64,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["profile", "priority", "when"],
+            "properties": {
+              "profile": { "type": "string" }, "priority": { "type": "integer", "minimum": 0 },
+              "when": {
+                "type": "object", "minProperties": 1, "additionalProperties": false,
+                "properties": {
+                  "scope_in": { "type": "array", "items": { "type": "string" } },
+                  "value_in": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "TrafficConfig": {
       "description": "Rate limiting / traffic shaping. Supports a policy name (string) or an inline object.",
       "oneOf": [
         {
           "type": "string",
           "description": "Named throttling policy reference."
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["selector", "profiles"],
+          "properties": {
+            "selector": { "type": "string" },
+            "profiles": { "type": "object", "additionalProperties": { "type": "string" } }
+          }
         },
         {
           "$ref": "#/$defs/TrafficConfigObject"
@@ -758,6 +802,13 @@
         }
       ],
       "properties": {
+        "selection": {
+          "type": "object", "additionalProperties": false, "required": ["selector", "limits"],
+          "properties": {
+            "selector": { "$ref": "#/$defs/TrafficSelector" },
+            "limits": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "integer" } } }
+          }
+        },
         "quotas": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/RequestQuota" } },
         "use": {
           "type": "string",

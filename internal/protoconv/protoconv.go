@@ -243,6 +243,18 @@ func protoToTraffic(t *csarv1.TrafficConfigProto) config.TrafficConfig {
 		ClientLimitMode: t.GetClientLimitMode(),
 		Quotas:          protoToQuotas(t.GetQuotas()),
 	}
+	if sel := t.GetSelection(); sel != nil {
+		s := config.TrafficSelector{Scope: sel.GetScope(), RequirePath: sel.GetRequirePath(), Default: sel.GetDefaultProfile(), Attribute: config.TrafficAttribute{Source: sel.GetSource(), Name: sel.GetName(), Subject: sel.GetSubject(), MaxAge: configutil.Duration{Duration: sel.GetMaxAge().AsDuration()}}}
+		for _, r := range sel.GetRules() {
+			s.Rules = append(s.Rules, config.TrafficRule{Priority: int(r.GetPriority()), When: config.TrafficMatch{ScopeIn: r.GetScopeIn(), ValueIn: r.GetValueIn()}, Profile: r.GetProfile()})
+		}
+		tc.Selection = &config.TrafficSelection{Selector: s, Limits: map[string][]int{}}
+		for key, limits := range sel.GetLimits() {
+			for _, n := range limits.GetRequests() {
+				tc.Selection.Limits[key] = append(tc.Selection.Limits[key], int(n))
+			}
+		}
+	}
 	if vips := t.GetVipOverrides(); len(vips) > 0 {
 		tc.VIPOverrides = make([]config.VIPOverride, 0, len(vips))
 		for _, v := range vips {

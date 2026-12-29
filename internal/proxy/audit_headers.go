@@ -7,12 +7,13 @@ import (
 
 	"github.com/ledatu/csar-core/apierror"
 	"github.com/ledatu/csar-core/audit/summary"
+	"github.com/ledatu/csar/internal/requestquota"
 )
 
 // Keep private audit metadata and router-only dispatch proof out of
 // forwarded responses, request headers and late HTTP trailers.
 func reservedProxyHeader(name string) bool {
-	return strings.EqualFold(name, summary.Header) || strings.EqualFold(name, retiredAuditHeader) || strings.EqualFold(name, apierror.DispatchHeader)
+	return strings.EqualFold(name, requestquota.ObservationHeader) || strings.EqualFold(name, summary.Header) || strings.EqualFold(name, retiredAuditHeader) || strings.EqualFold(name, apierror.DispatchHeader)
 }
 func stripReservedHeaders(headers http.Header) {
 	for name := range headers {

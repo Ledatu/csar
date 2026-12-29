@@ -47,3 +47,12 @@ func withAccountSource(r *http.Request, id *caller.Identity, until time.Time, b 
 	}
 	return r.WithContext(context.WithValue(r.Context(), sourceKey{}, source))
 }
+
+type verifiedClaimsKey struct{}
+
+// VerifiedStringClaim ignores forwarded request headers and composite claims.
+func VerifiedStringClaim(ctx context.Context, name string) string {
+	claims, _ := ctx.Value(verifiedClaimsKey{}).(map[string]any)
+	value, _ := claims[name].(string)
+	return value
+}

@@ -347,3 +347,52 @@ func TestRequestQuotaNativeRedisParkingCannotOverspend(t *testing.T) {
 		t.Fatal("parked requests overspent rolling cap", accepted.Load())
 	}
 }
+
+func TestObservedQuotaNative(t *testing.T) {
+	addr := os.Getenv("CSAR_REQUEST_QUOTA_TEST_REDIS")
+	if !strings.HasPrefix(addr, "127.0.0.1:") {
+		t.Skip("requires isolated loopback Redis")
+	}
+	client := redis.NewClient(&redis.Options{Addr: addr, ContextTimeoutEnabled: true, MaxRetries: -1})
+	defer client.Close()
+	prefix := "test:" + uuid.NewString()
+	var nodes []*DynamicThrottler
+	for i := 0; i < 3; i++ {
+		d := NewDynamicThrottler(client, prefix, "shared", 1000, 100, 0)
+		if err := d.SetQuotas(client, []RequestQuota{{Name: "day", Key: "sales", Requests: 1, Window: 24 * time.Hour}, {Name: "history", Key: "sales", Requests: 1, Window: time.Hour}}); err != nil {
+			t.Fatal(err)
+		}
+		nodes = append(nodes, d)
+	}
+	now, err := client.Time(t.Context()).Result()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := WithRequest(t.Context(), httptest.NewRequest("GET", "/history", nil))
+	sel := Selection{Attribute: "tariff", Value: "PLUS", ObservedAt: now.Add(-time.Minute).UnixMilli(), MaxAge: time.Hour, Capacities: []int{12, 7}}
+	var accepted atomic.Int32
+	var wg sync.WaitGroup
+	for i := 0; i < 30; i++ {
+		wg.Go(func() {
+			if e := nodes[i%3].Wait(WithSelection(ctx, sel)); e == nil {
+				accepted.Add(1)
+			} else {
+				var retry *RetryAfterError
+				if !errors.As(e, &retry) {
+					t.Error(e)
+				}
+			}
+		})
+	}
+	wg.Wait()
+	if accepted.Load() != 7 {
+		t.Fatalf("accepted %d", accepted.Load())
+	}
+	sel.Capacities = []int{1, 1}
+	sel.Value = "UNKNOWN"
+	sel.ObservedAt = now.UnixMilli()
+	var wait *RetryAfterError
+	if !errors.As(nodes[0].Wait(WithSelection(ctx, sel)), &wait) || wait.Wait < 23*time.Hour {
+		t.Fatal("spent capacity lost on downgrade")
+	}
+}

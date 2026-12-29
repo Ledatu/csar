@@ -399,6 +399,9 @@ func (c *Coordinator) sendFullConfigSnapshot(stream csarv1.CoordinatorService_Su
 		if routes[i].Route.Backend.TLSServerName != "" && metadata[config.BackendTLSNameCapability] != "1" {
 			return status.Error(codes.FailedPrecondition, "router does not support backend TLS server names")
 		}
+		if traffic := routes[i].Route.Traffic; traffic != nil && traffic.Selection != nil && metadata[config.TrafficSelectorCapability] != "1" {
+			return status.Error(codes.FailedPrecondition, "router does not support traffic selectors")
+		}
 		if traffic := routes[i].Route.Traffic; traffic != nil && len(traffic.Quotas) > 0 && metadata[config.RequestQuotaCapability] != "1" {
 			return status.Error(codes.FailedPrecondition, "router does not support request quota policies")
 		}
@@ -767,6 +770,21 @@ func trafficToProto(t *config.TrafficConfig) *csarv1.TrafficConfigProto {
 		ExcludeIps:      t.ExcludeIPs,
 		ClientLimitMode: t.ClientLimitMode,
 		Quotas:          quotasToProto(t.Quotas),
+	}
+	if sel := t.Selection; sel != nil {
+		s := sel.Selector
+		a := s.Attribute
+		pb.Selection = &csarv1.TrafficSelectionProto{Scope: s.Scope, RequirePath: s.RequirePath, Source: a.Source, Name: a.Name, Subject: a.Subject, MaxAge: durationpb.New(a.MaxAge.Duration), DefaultProfile: s.Default, Limits: map[string]*csarv1.TrafficLimitsProto{}}
+		for _, r := range s.Rules {
+			pb.Selection.Rules = append(pb.Selection.Rules, &csarv1.TrafficRuleProto{Priority: safeInt32(r.Priority), ScopeIn: r.When.ScopeIn, ValueIn: r.When.ValueIn, Profile: r.Profile})
+		}
+		for key, limits := range sel.Limits {
+			v := &csarv1.TrafficLimitsProto{}
+			for _, n := range limits {
+				v.Requests = append(v.Requests, safeInt32(n))
+			}
+			pb.Selection.Limits[key] = v
+		}
 	}
 	if len(t.VIPOverrides) > 0 {
 		pb.VipOverrides = make([]*csarv1.VIPOverrideProto, 0, len(t.VIPOverrides))
